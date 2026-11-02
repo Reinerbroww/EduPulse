@@ -72,6 +72,7 @@ const DEMO_SESSION_IDS = [
   "77777777-7777-4777-8777-777777777701",
   "77777777-7777-4777-8777-777777777702",
   "77777777-7777-4777-8777-777777777703",
+  "77777777-7777-4777-8777-777777777704",
 ];
 
 const DEMO_BOOKING_IDS = [
@@ -109,6 +110,12 @@ const DEMO_NOTE_IDS = [
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
+  "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee04",
+];
+
+const DEMO_REVIEW_IDS = [
+  "aaaaaaaa-1111-4111-8111-aaaaaaaaaa01",
+  "aaaaaaaa-1111-4111-8111-aaaaaaaaaa02",
 ];
 
 const DEMO_FEEDBACK_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01";
@@ -371,6 +378,8 @@ const MENTORS = [
         description:
           "Review struktur HTML/CSS/JS dan masukan praktis untuk project portofoliomu.",
         durationMinutes: 60,
+        deliveryMode: "in_person",
+        meetingLocation: "Perpustakaan Kota, ruang diskusi 2",
       },
     ],
   },
@@ -549,6 +558,13 @@ async function deleteDemoRows(client) {
     [userIds, DEMO_SESSION_IDS, groupIds, `${DEMO_NAME_PREFIX}%`],
   );
   const sessionIds = sessions.rows.map((row) => row.id);
+
+  await client.query(
+    `delete from public.study_session_reviews
+     where study_session_id = any($1::uuid[]) or reviewer_id = any($2::uuid[])
+        or reviewee_id = any($2::uuid[])`,
+    [sessionIds, userIds],
+  );
 
   const bookings = await client.query(
     `select id from public.mentor_bookings
@@ -865,19 +881,23 @@ async function seedMentors(client, userIds, topics) {
 
     for (const service of mentor.services) {
       await client.query(
-        `insert into public.mentor_services (
-           id, mentor_id, topic_id, title, description, duration_minutes,
-           delivery_mode, price_type, price_amount, currency,
-           cancellation_policy, is_active
-         ) values ($1, $2, $3, $4, $5, $6, 'online_external',
-                   'free', 0, 'IDR', $7, true)`,
-        [
+      `insert into public.mentor_services (
+         id, mentor_id, topic_id, title, description, duration_minutes,
+         delivery_mode, meeting_url, meeting_location, price_type,
+         price_amount, currency, cancellation_policy, is_active
+       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'free', 0, 'IDR', $10, true)`,
+      [
           service.id,
           id,
           topics.get(service.topic),
           service.title,
           service.description,
           service.durationMinutes,
+          service.deliveryMode ?? "online_external",
+          service.meetingLocation
+            ? null
+            : "https://meet.google.com/demo-edupulse",
+          service.meetingLocation ?? null,
           "Bisa dibatalkan maksimal 12 jam sebelum sesi (data demo).",
         ],
       );
@@ -1016,7 +1036,8 @@ async function seedSessions(client, userIds) {
       hour: 20,
       minute: 0,
       duration: 60,
-      meetingUrl: "https://meet.google.com/demo-partner",
+      deliveryMode: "in_person",
+      meetingLocation: "Perpustakaan Kota, ruang diskusi 2",
       members: [
         ["lia", "organizer", "confirmed"],
         ["nadia", "participant", "confirmed"],
@@ -1028,6 +1049,27 @@ async function seedSessions(client, userIds) {
         ["Siapkan solusi sementara", false],
       ],
       note: "Ini sesi partner demo (tanpa kelompok) agar dashboard menampilkan jenis sesi partner.",
+    },
+    {
+      id: DEMO_SESSION_IDS[3],
+      createdBy: "nadia",
+      groupId: null,
+      goal: "nadia",
+      title: `${DEMO_NAME_PREFIX}Rekap latihan Python pekan lalu`,
+      objectives:
+        "Meninjau hasil latihan soal dan menyepakati target belajar berikutnya.",
+      days: -7,
+      hour: 19,
+      minute: 0,
+      duration: 60,
+      status: "completed",
+      meetingUrl: "https://meet.google.com/demo-past",
+      members: [
+        ["nadia", "organizer", "attended"],
+        ["lia", "participant", "attended"],
+      ],
+      checklist: [],
+      note: "Sesi demo yang sudah selesai agar rating dan ulasan bisa dicoba.",
     },
   ];
 
@@ -1041,8 +1083,9 @@ async function seedSessions(client, userIds) {
     await client.query(
       `insert into public.study_sessions (
          id, created_by, group_id, learning_goal_id, title, objectives,
-         starts_at, ends_at, external_meeting_url, status
-       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'planned')`,
+         starts_at, ends_at, delivery_mode, external_meeting_url,
+         meeting_location, status
+       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         session.id,
         userIds.get(session.createdBy),
@@ -1052,7 +1095,10 @@ async function seedSessions(client, userIds) {
         session.objectives,
         startsAt,
         addMinutes(startsAt, session.duration),
-        session.meetingUrl,
+        session.deliveryMode ?? "online",
+        session.meetingUrl ?? null,
+        session.meetingLocation ?? null,
+        session.status ?? "planned",
       ],
     );
 
@@ -1104,6 +1150,41 @@ async function seedSessions(client, userIds) {
     );
     noteIndex += 1;
   }
+
+  const reviews = [
+    {
+      reviewer: "nadia",
+      reviewee: "lia",
+      rating: 5,
+      comment:
+        "Lia datang tepat waktu dan sudah menyiapkan soal latihan. Diskusinya jelas.",
+    },
+    {
+      reviewer: "lia",
+      reviewee: "nadia",
+      rating: 4,
+      comment:
+        "Nadia membantu menjelaskan fungsi dengan sabar. Sesi terasa produktif.",
+    },
+  ];
+
+  for (const [index, review] of reviews.entries()) {
+    await client.query(
+      `insert into public.study_session_reviews (
+         id, study_session_id, reviewer_id, reviewee_id, rating, comment,
+         created_at, updated_at
+       ) values ($1, $2, $3, $4, $5, $6,
+                 now() - interval '5 days', now() - interval '5 days')`,
+      [
+        DEMO_REVIEW_IDS[index],
+        DEMO_SESSION_IDS[3],
+        userIds.get(review.reviewer),
+        userIds.get(review.reviewee),
+        review.rating,
+        review.comment,
+      ],
+    );
+  }
 }
 
 async function seedPartnerRequests(client, userIds) {
@@ -1127,6 +1208,8 @@ async function seedPartnerRequests(client, userIds) {
       message:
         "Halo Dimas, ayo latihan matematika bareng. Aku butuh teman buat jaga konsistensi.",
       respondedDaysAgo: 1,
+      preferredMode: "in_person",
+      meetingLocation: "Perpustakaan Kota, lantai 2",
     },
     {
       id: DEMO_REQUEST_IDS[2],
@@ -1145,8 +1228,9 @@ async function seedPartnerRequests(client, userIds) {
     await client.query(
       `insert into public.study_partner_requests (
          id, requester_id, recipient_id, learning_goal_id, message, status,
+         preferred_mode, meeting_url, meeting_location,
          responded_at, created_at, updated_at
-       ) values ($1, $2, $3, $4, $5, $6, $7,
+       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
                  now() - interval '2 days', now())`,
       [
         request.id,
@@ -1155,6 +1239,9 @@ async function seedPartnerRequests(client, userIds) {
         goal?.id ?? null,
         request.message,
         request.status,
+        request.preferredMode ?? "online",
+        request.meetingUrl ?? null,
+        request.meetingLocation ?? null,
         request.respondedDaysAgo == null
           ? null
           : new Date(Date.now() - request.respondedDaysAgo * 86_400_000),

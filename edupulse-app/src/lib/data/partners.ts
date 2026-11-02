@@ -49,6 +49,9 @@ export interface PartnerDetail {
     recipient_id: string;
     status: string;
     message: string | null;
+    preferred_mode: string;
+    meeting_url: string | null;
+    meeting_location: string | null;
     created_at: string;
   } | null;
   reasons: MatchReason[];
@@ -61,6 +64,9 @@ export interface PartnerRequestListItem {
   status: string;
   message: string | null;
   learning_goal_id: string | null;
+  preferred_mode: string;
+  meeting_url: string | null;
+  meeting_location: string | null;
   created_at: string;
   updated_at: string;
   counterpart: ProfileSummary | null;
@@ -370,7 +376,9 @@ export async function getPartnerDetail(
         .maybeSingle(),
       supabase
         .from("study_partner_requests")
-        .select("id, requester_id, recipient_id, status, message, created_at")
+        .select(
+          "id, requester_id, recipient_id, status, message, preferred_mode, meeting_url, meeting_location, created_at",
+        )
         .or(
           `and(requester_id.eq.${user.id},recipient_id.eq.${partnerId}),and(requester_id.eq.${partnerId},recipient_id.eq.${user.id})`,
         )
@@ -463,14 +471,14 @@ export async function listMyPartnerRequests(): Promise<{
     supabase
       .from("study_partner_requests")
       .select(
-        "id, requester_id, recipient_id, status, message, learning_goal_id, created_at, updated_at",
+        "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, created_at, updated_at",
       )
       .eq("recipient_id", user.id)
       .order("created_at", { ascending: false }),
     supabase
       .from("study_partner_requests")
       .select(
-        "id, requester_id, recipient_id, status, message, learning_goal_id, created_at, updated_at",
+        "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, created_at, updated_at",
       )
       .eq("requester_id", user.id)
       .order("created_at", { ascending: false }),

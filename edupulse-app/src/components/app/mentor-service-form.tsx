@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { AuthFormMessage } from "@/components/auth/auth-form-message";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -15,6 +15,7 @@ export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
     createMentorService,
     initialFormState,
   );
+  const [deliveryMode, setDeliveryMode] = useState("online_external");
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -85,7 +86,12 @@ export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
           label="Mode"
           error={state.fieldErrors?.deliveryMode}
         >
-          <Select id="deliveryMode" name="deliveryMode" defaultValue="online_external">
+          <Select
+            id="deliveryMode"
+            name="deliveryMode"
+            value={deliveryMode}
+            onChange={(event) => setDeliveryMode(event.target.value)}
+          >
             <option value="online_external">Online (tautan eksternal)</option>
             <option value="in_person">Tatap muka</option>
           </Select>
@@ -102,6 +108,37 @@ export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
           </Select>
         </Field>
       </div>
+
+      {deliveryMode === "online_external" ? (
+        <Field
+          id="meetingUrl"
+          label="Tautan pertemuan online"
+          error={state.fieldErrors?.meetingUrl}
+        >
+          <Input
+            id="meetingUrl"
+            name="meetingUrl"
+            type="url"
+            required
+            placeholder="https://meet.google.com/..."
+          />
+        </Field>
+      ) : (
+        <Field
+          id="meetingLocation"
+          label="Titik pertemuan"
+          hint="Tulis tempat yang jelas dan aman untuk sesi tatap muka."
+          error={state.fieldErrors?.meetingLocation}
+        >
+          <Input
+            id="meetingLocation"
+            name="meetingLocation"
+            required
+            maxLength={300}
+            placeholder="Contoh: Perpustakaan kota, lantai 2"
+          />
+        </Field>
+      )}
 
       <Field
         id="priceAmount"

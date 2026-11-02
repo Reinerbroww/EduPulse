@@ -244,6 +244,25 @@ export default async function BookingDetailPage({
                     booking.price_type_snapshot}
                 </span>
               </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted">Pertemuan</span>
+                {booking.meeting_location_snapshot ? (
+                  <span className="font-medium">
+                    Tatap muka: {booking.meeting_location_snapshot}
+                  </span>
+                ) : booking.meeting_url_snapshot ? (
+                  <a
+                    href={booking.meeting_url_snapshot}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary no-underline"
+                  >
+                    Buka tautan pertemuan
+                  </a>
+                ) : (
+                  <span className="text-muted">Belum tersedia</span>
+                )}
+              </div>
             </CardContent>
           </Card>
 

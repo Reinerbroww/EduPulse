@@ -25,7 +25,6 @@ import {
   listMyMentorServices,
   listMyMentorSlots,
 } from "@/lib/data/mentor-self";
-import { isDemoModeEnabled } from "@/lib/demo/fixtures";
 import {
   deleteMentorService,
   deleteMentorSlot,
@@ -188,7 +187,6 @@ export default async function MentorDashboardPage() {
     hasCv,
     profile?.verification_status ?? null,
   );
-  const demoEnabled = isDemoModeEnabled();
 
   if (!profile) {
     return (
@@ -346,6 +344,11 @@ export default async function MentorDashboardPage() {
                       <span>{service.duration_minutes} menit</span>
                       <span>
                         {labelFor(deliveryModeLabels, service.delivery_mode)}
+                      </span>
+                      <span>
+                        {service.delivery_mode === "in_person"
+                          ? `Titik pertemuan: ${service.meeting_location ?? "belum diisi"}`
+                          : `Tautan: ${service.meeting_url ?? "belum diisi"}`}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-2">
@@ -515,26 +518,6 @@ export default async function MentorDashboardPage() {
               </form>
             </CardContent>
           </Card>
-
-          {demoEnabled ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Pratinjau tampilan publik</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <p className="text-xs text-muted">
-                  Lihat bagaimana calon murid menemukan mentor di halaman
-                  pencarian.
-                </p>
-                <Link
-                  href="/discover?tab=mentor"
-                  className={buttonClasses("secondary", "sm", "no-underline")}
-                >
-                  Buka pencarian mentor
-                </Link>
-              </CardContent>
-            </Card>
-          ) : null}
 
           <Card>
             <CardContent className="pt-4">

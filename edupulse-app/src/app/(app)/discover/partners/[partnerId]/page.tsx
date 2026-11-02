@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
 import { PartnerRequestForm } from "@/components/app/partner-request-form";
+import { ReviewList, ReviewSummaryLine } from "@/components/app/review-list";
 import { SafetyPanel } from "@/components/app/safety-panel";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { requireUser } from "@/lib/auth/guards";
 import { getLearningGoals } from "@/lib/data/goals";
 import { getPartnerDetail } from "@/lib/data/partners";
+import { getUserReviewSummary, listUserReviews } from "@/lib/data/reviews";
 import {
   interestTypeLabels,
   skillLevelLabels,
@@ -24,6 +26,7 @@ import {
   supportModeLabels,
   partnerRequestStatusLabels,
   partnerRequestStatusTones,
+  meetingModeLabels,
   dayOfWeekLabels,
   labelFor,
 } from "@/lib/status";
@@ -39,9 +42,11 @@ export default async function PartnerDetailPage({
 }: PartnerDetailPageProps) {
   const { partnerId } = await params;
   const user = await requireUser(`/discover/partners/${partnerId}`);
-  const [detail, myGoals] = await Promise.all([
+  const [detail, myGoals, reviewSummary, reviews] = await Promise.all([
     getPartnerDetail(partnerId),
     getLearningGoals(),
+    getUserReviewSummary(partnerId),
+    listUserReviews(partnerId),
   ]);
 
   if (!detail) {
@@ -172,6 +177,19 @@ export default async function PartnerDetailPage({
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
+              <CardTitle>Kepercayaan belajar</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <ReviewSummaryLine summary={reviewSummary} />
+              <ReviewList
+                reviews={reviews}
+                emptyText="Belum ada ulasan sesi untuk pengguna ini."
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>Waktu luang</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-1.5">
@@ -226,6 +244,18 @@ export default async function PartnerDetailPage({
                       {detail.request.requester_id === user.id
                         ? "Permintaanmu sedang menunggu jawaban."
                         : "Ada permintaan untukmu dari pengguna ini."}
+                    </p>
+                    <p className="text-sm text-muted">
+                      Mode:{" "}
+                      {labelFor(
+                        meetingModeLabels,
+                        detail.request.preferred_mode,
+                      )}
+                      {detail.request.preferred_mode === "in_person"
+                        ? ` · ${detail.request.meeting_location ?? "Titik pertemuan belum diisi"}`
+                        : detail.request.meeting_url
+                          ? ` · ${detail.request.meeting_url}`
+                          : ""}
                     </p>
                     <Link
                       href="/requests"

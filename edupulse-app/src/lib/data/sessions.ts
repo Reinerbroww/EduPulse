@@ -8,6 +8,7 @@ export interface SessionListItem {
   status: string;
   created_by: string;
   group_id: string | null;
+  delivery_mode: string;
 }
 
 export async function listGroupSessions(
@@ -16,7 +17,9 @@ export async function listGroupSessions(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("study_sessions")
-    .select("id, title, starts_at, ends_at, status, created_by, group_id")
+    .select(
+      "id, title, starts_at, ends_at, status, created_by, group_id, delivery_mode",
+    )
     .eq("group_id", groupId)
     .order("starts_at", { ascending: false });
 
@@ -55,7 +58,9 @@ export interface SessionDetail {
     objectives: string | null;
     starts_at: string;
     ends_at: string;
+    delivery_mode: string;
     external_meeting_url: string | null;
+    meeting_location: string | null;
     status: string;
     created_by: string;
     group_id: string | null;
@@ -73,7 +78,7 @@ export async function getSessionDetail(
   const { data: session, error } = await supabase
     .from("study_sessions")
     .select(
-      "id, title, objectives, starts_at, ends_at, external_meeting_url, status, created_by, group_id",
+      "id, title, objectives, starts_at, ends_at, delivery_mode, external_meeting_url, meeting_location, status, created_by, group_id",
     )
     .eq("id", sessionId)
     .single();

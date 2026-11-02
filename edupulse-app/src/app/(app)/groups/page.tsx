@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { DemoGroupsSection } from "@/components/app/demo-groups";
 import { PageHeader } from "@/components/app/page-header";
 import { UsersIcon } from "@/components/brand/icons";
 import { buttonClasses } from "@/components/ui/button";
@@ -16,7 +15,6 @@ import {
   type GroupListItem,
 } from "@/lib/data/groups";
 import { getGroupCover } from "@/lib/groups/covers";
-import { isDemoModeEnabled } from "@/lib/demo/fixtures";
 import {
   groupMemberStatusLabels,
   groupMemberStatusTones,
@@ -35,7 +33,6 @@ export default async function GroupsPage() {
   ]);
 
   const membershipByGroup = new Map(memberships.map((m) => [m.group_id, m]));
-  const demoEnabled = isDemoModeEnabled();
 
   const myGroups = groups.filter((g) => membershipByGroup.has(g.id));
   const otherGroups = groups.filter(
@@ -120,8 +117,6 @@ export default async function GroupsPage() {
             )}
           </CardContent>
         </Card>
-
-        {demoEnabled && groups.length === 0 ? <DemoGroupsSection /> : null}
       </div>
     </div>
   );

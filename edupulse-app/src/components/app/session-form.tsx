@@ -1,21 +1,36 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { AuthFormMessage } from "@/components/auth/auth-form-message";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Field } from "@/components/ui/field";
-import { Input, Textarea } from "@/components/ui/input";
-import { createStudySession } from "@/lib/sessions/actions";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { createPartnerSession, createStudySession } from "@/lib/sessions/actions";
 import { initialFormState } from "@/lib/forms/state";
 
-export function SessionForm({ groupId }: { groupId: string }) {
-  const action = createStudySession.bind(null, groupId);
+export function SessionForm({
+  groupId,
+  partnerId,
+}: {
+  groupId?: string;
+  partnerId?: string;
+}) {
+  const action = groupId
+    ? createStudySession.bind(null, groupId)
+    : createPartnerSession;
   const [state, formAction] = useActionState(action, initialFormState);
+  const [deliveryMode, setDeliveryMode] = useState("online");
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
+      {groupId ? (
+        <input type="hidden" name="groupId" value={groupId} />
+      ) : null}
+      {partnerId ? (
+        <input type="hidden" name="partnerId" value={partnerId} />
+      ) : null}
 
       <Field id="title" label="Judul sesi" error={state.fieldErrors?.title}>
         <Input
@@ -55,17 +70,51 @@ export function SessionForm({ groupId }: { groupId: string }) {
       </div>
 
       <Field
-        id="externalMeetingUrl"
-        label="Tautan pertemuan (opsional)"
-        error={state.fieldErrors?.externalMeetingUrl}
+        id="deliveryMode"
+        label="Mode pertemuan"
+        error={state.fieldErrors?.deliveryMode}
       >
-        <Input
-          id="externalMeetingUrl"
-          name="externalMeetingUrl"
-          type="url"
-          placeholder="https://..."
-        />
+        <Select
+          id="deliveryMode"
+          name="deliveryMode"
+          value={deliveryMode}
+          onChange={(event) => setDeliveryMode(event.target.value)}
+        >
+          <option value="online">Online</option>
+          <option value="in_person">Tatap muka</option>
+        </Select>
       </Field>
+
+      {deliveryMode === "online" ? (
+        <Field
+          id="externalMeetingUrl"
+          label="Tautan pertemuan online"
+          error={state.fieldErrors?.externalMeetingUrl}
+        >
+          <Input
+            id="externalMeetingUrl"
+            name="externalMeetingUrl"
+            type="url"
+            required
+            placeholder="https://meet.google.com/..."
+          />
+        </Field>
+      ) : (
+        <Field
+          id="meetingLocation"
+          label="Titik pertemuan"
+          hint="Tulis tempat yang jelas dan aman, misalnya perpustakaan atau kafe."
+          error={state.fieldErrors?.meetingLocation}
+        >
+          <Input
+            id="meetingLocation"
+            name="meetingLocation"
+            required
+            maxLength={300}
+            placeholder="Contoh: Perpustakaan kota, lantai 2"
+          />
+        </Field>
+      )}
 
       <div>
         <SubmitButton pendingLabel="Membuat…">Buat sesi</SubmitButton>

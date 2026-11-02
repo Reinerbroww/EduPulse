@@ -24,7 +24,9 @@ export async function createStudySession(
     objectives: formData.get("objectives") ?? "",
     startsAt: formData.get("startsAt"),
     endsAt: formData.get("endsAt"),
+    deliveryMode: formData.get("deliveryMode"),
     externalMeetingUrl: formData.get("externalMeetingUrl") ?? "",
+    meetingLocation: formData.get("meetingLocation") ?? "",
   });
 
   if (!parsed.success) {
@@ -46,7 +48,9 @@ export async function createStudySession(
       objectives: parsed.data.objectives || null,
       starts_at: parsed.data.startsAt.toISOString(),
       ends_at: parsed.data.endsAt.toISOString(),
+      delivery_mode: parsed.data.deliveryMode,
       external_meeting_url: parsed.data.externalMeetingUrl || null,
+      meeting_location: parsed.data.meetingLocation || null,
     })
     .select("id")
     .single();
@@ -63,6 +67,95 @@ export async function createStudySession(
   });
 
   revalidatePath(`/groups/${groupId}`);
+  redirect(`/sessions/${session.id}`);
+}
+
+export async function createPartnerSession(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser("/requests");
+  const partnerId = String(formData.get("partnerId") ?? "");
+
+  const parsed = studySessionSchema.safeParse({
+    title: formData.get("title"),
+    objectives: formData.get("objectives") ?? "",
+    startsAt: formData.get("startsAt"),
+    endsAt: formData.get("endsAt"),
+    deliveryMode: formData.get("deliveryMode"),
+    externalMeetingUrl: formData.get("externalMeetingUrl") ?? "",
+    meetingLocation: formData.get("meetingLocation") ?? "",
+  });
+
+  if (!partnerId) {
+    return { status: "error", message: "Partner belajar tidak valid." };
+  }
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Periksa kembali data sesi.",
+      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string>,
+    };
+  }
+
+  const supabase = await createClient();
+
+  const { data: request } = await supabase
+    .from("study_partner_requests")
+    .select("id")
+    .eq("status", "accepted")
+    .or(
+      `and(requester_id.eq.${user.id},recipient_id.eq.${partnerId}),and(requester_id.eq.${partnerId},recipient_id.eq.${user.id})`,
+    )
+    .limit(1)
+    .maybeSingle();
+
+  if (!request) {
+    return {
+      status: "error",
+      message:
+        "Sesi partner hanya dapat dibuat setelah permintaan belajar diterima.",
+    };
+  }
+
+  const { data: session, error } = await supabase
+    .from("study_sessions")
+    .insert({
+      created_by: user.id,
+      group_id: null,
+      title: parsed.data.title,
+      objectives: parsed.data.objectives || null,
+      starts_at: parsed.data.startsAt.toISOString(),
+      ends_at: parsed.data.endsAt.toISOString(),
+      delivery_mode: parsed.data.deliveryMode,
+      external_meeting_url: parsed.data.externalMeetingUrl || null,
+      meeting_location: parsed.data.meetingLocation || null,
+    })
+    .select("id")
+    .single();
+
+  if (error || !session) {
+    return { status: "error", message: "Gagal membuat sesi. Coba lagi." };
+  }
+
+  await supabase.from("study_session_members").insert([
+    {
+      session_id: session.id,
+      user_id: user.id,
+      role: "organizer",
+      status: "confirmed",
+    },
+    {
+      session_id: session.id,
+      user_id: partnerId,
+      role: "participant",
+      status: "confirmed",
+    },
+  ]);
+
+  revalidatePath("/requests");
+  revalidatePath("/dashboard");
   redirect(`/sessions/${session.id}`);
 }
 

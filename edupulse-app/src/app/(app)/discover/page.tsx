@@ -2,9 +2,7 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
-import { DemoGroupsSection } from "@/components/app/demo-groups";
-import { DemoMentorsSection } from "@/components/app/demo-mentors";
-import { DemoPartnersSection } from "@/components/app/demo-partners";
+import { ReviewRatingBadge } from "@/components/app/review-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,8 +11,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
 import { getVerifiedMentors } from "@/lib/data/mentors";
 import { listMatchCandidates } from "@/lib/data/partners";
+import { getUserReviewSummaries } from "@/lib/data/reviews";
 import { listVisibleGroups } from "@/lib/data/groups";
-import { isDemoModeEnabled } from "@/lib/demo/fixtures";
 import { labelFor, educationLevelLabels, groupVisibilityLabels } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Jelajahi" };
@@ -84,7 +82,9 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
 async function PartnerTab() {
   const candidates = await listMatchCandidates();
-  const demo = isDemoModeEnabled();
+  const reviewSummaries = await getUserReviewSummaries(
+    candidates.map((candidate) => candidate.profile.id),
+  );
 
   if (candidates.length === 0) {
     return (
@@ -101,7 +101,6 @@ async function PartnerTab() {
             </Link>
           }
         />
-        {demo ? <DemoPartnersSection /> : null}
       </div>
     );
   }
@@ -124,6 +123,9 @@ async function PartnerTab() {
                   {labelFor(educationLevelLabels, candidate.profile.education_level)}
                 </p>
               )}
+              <ReviewRatingBadge
+                summary={reviewSummaries.get(candidate.profile.id)}
+              />
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -156,7 +158,6 @@ async function PartnerTab() {
 
 async function KelompokTab() {
   const groups = await listVisibleGroups();
-  const demo = isDemoModeEnabled();
 
   if (groups.length === 0) {
     return (
@@ -173,7 +174,6 @@ async function KelompokTab() {
             </Link>
           }
         />
-        {demo ? <DemoGroupsSection /> : null}
       </div>
     );
   }
@@ -213,15 +213,15 @@ async function KelompokTab() {
           </Card>
         ))}
       </div>
-
-      {demo ? <DemoGroupsSection /> : null}
     </div>
   );
 }
 
 async function MentorTab() {
   const mentors = await getVerifiedMentors();
-  const demo = isDemoModeEnabled();
+  const reviewSummaries = await getUserReviewSummaries(
+    mentors.map((mentor) => mentor.user_id),
+  );
 
   if (mentors.length === 0) {
     return (
@@ -238,7 +238,6 @@ async function MentorTab() {
             </Link>
           }
         />
-        {demo ? <DemoMentorsSection /> : null}
       </div>
     );
   }
@@ -258,6 +257,9 @@ async function MentorTab() {
                   {mentor.profiles?.display_name ?? "Mentor"}
                 </CardTitle>
                 <Badge tone="success">Terverifikasi</Badge>
+                <ReviewRatingBadge
+                  summary={reviewSummaries.get(mentor.user_id)}
+                />
               </div>
             </CardHeader>
             <CardContent>
@@ -277,8 +279,6 @@ async function MentorTab() {
           </Card>
         ))}
       </div>
-
-      {demo ? <DemoMentorsSection /> : null}
     </div>
   );
 }

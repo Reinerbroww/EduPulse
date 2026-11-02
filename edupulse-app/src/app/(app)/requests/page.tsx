@@ -18,6 +18,8 @@ import { requireUser } from "@/lib/auth/guards";
 import { listMyPartnerRequests } from "@/lib/data/partners";
 import { respondPartnerRequest } from "@/lib/partners/actions";
 import {
+  labelFor,
+  meetingModeLabels,
   partnerRequestStatusLabels,
   partnerRequestStatusTones,
 } from "@/lib/status";
@@ -61,6 +63,15 @@ function RequestCard({
         </p>
       )}
 
+      <p className="text-xs text-muted">
+        Mode: {labelFor(meetingModeLabels, request.preferred_mode)}
+        {request.preferred_mode === "in_person"
+          ? ` · ${request.meeting_location ?? "Titik pertemuan belum diisi"}`
+          : request.meeting_url
+            ? ` · ${request.meeting_url}`
+            : ""}
+      </p>
+
       <div className="flex flex-wrap gap-2">
         {direction === "incoming" && request.status === "pending" && (
           <>
@@ -97,6 +108,15 @@ function RequestCard({
               Batalkan
             </SubmitButton>
           </form>
+        )}
+
+        {request.status === "accepted" && request.counterpart && (
+          <Link
+            href={`/sessions/new?partnerId=${request.counterpart.id}`}
+            className={buttonClasses("primary", "sm", "no-underline")}
+          >
+            Buat sesi bersama
+          </Link>
         )}
 
         {goalHref && (

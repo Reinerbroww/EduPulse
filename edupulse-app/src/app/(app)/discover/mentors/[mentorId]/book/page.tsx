@@ -13,6 +13,7 @@ import {
 } from "@/lib/data/mentors";
 import { getLearningGoals } from "@/lib/data/goals";
 import { createBookingAction } from "@/lib/bookings/actions";
+import { deliveryModeLabels, labelFor } from "@/lib/status";
 
 interface BookingPageProps {
   params: Promise<{ mentorId: string }>;
@@ -90,6 +91,14 @@ export default async function BookingPage({
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
                   <span>Durasi: {service.duration_minutes} menit</span>
                   <span>Harga: Gratis</span>
+                  <span>
+                    Mode: {labelFor(deliveryModeLabels, service.delivery_mode)}
+                  </span>
+                  <span>
+                    {service.delivery_mode === "in_person"
+                      ? `Titik pertemuan: ${service.meeting_location ?? "belum diisi"}`
+                      : `Tautan: ${service.meeting_url ?? "belum diisi"}`}
+                  </span>
                 </div>
               </div>
 

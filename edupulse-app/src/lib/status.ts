@@ -85,6 +85,13 @@ export const deliveryModeLabels: Record<string, string> = {
   in_person: "Tatap muka",
 };
 
+export const meetingModeLabels: Record<string, string> = {
+  online: "Online",
+  in_person: "Tatap muka",
+};
+
+export const meetingModeOptions = ["online", "in_person"] as const;
+
 export const priceTypeLabels: Record<string, string> = {
   free: "Gratis",
   paid: "Berbayar",

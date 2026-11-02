@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
+import { ReviewSummaryLine } from "@/components/app/review-list";
 import { SafetyPanel } from "@/components/app/safety-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +11,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
 import { getMentorWithServices } from "@/lib/data/mentors";
 import { getBlockedUserIds } from "@/lib/data/partners";
+import { getUserReviewSummary } from "@/lib/data/reviews";
 import {
   deliveryModeLabels,
   labelFor,
@@ -50,7 +52,10 @@ export default async function MentorDetailPage({
     );
   }
 
-  const blockedIds = await getBlockedUserIds(user.id);
+  const [blockedIds, reviewSummary] = await Promise.all([
+    getBlockedUserIds(user.id),
+    getUserReviewSummary(mentorId),
+  ]);
   const isBlocked = blockedIds.has(mentorId);
 
   if (mentor.mentor.verification_status !== "verified") {
@@ -137,6 +142,11 @@ export default async function MentorDetailPage({
                       <span>
                         Mode: {labelFor(deliveryModeLabels, service.delivery_mode)}
                       </span>
+                      <span>
+                        {service.delivery_mode === "in_person"
+                          ? `Titik pertemuan: ${service.meeting_location ?? "belum diisi"}`
+                          : `Tautan: ${service.meeting_url ?? "belum diisi"}`}
+                      </span>
                     </div>
                     <div className="text-xs text-muted">
                       <span className="font-medium text-ink">
@@ -180,6 +190,15 @@ export default async function MentorDetailPage({
                   tones={{ yes: "success", no: "neutral" }}
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Kepercayaan belajar</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ReviewSummaryLine summary={reviewSummary} />
             </CardContent>
           </Card>
 

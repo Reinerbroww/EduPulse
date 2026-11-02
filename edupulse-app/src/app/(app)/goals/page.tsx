@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DemoGoalsSection } from "@/components/app/demo-goals";
 import { PageHeader } from "@/components/app/page-header";
 import { ProgressIcon } from "@/components/brand/icons";
 import { buttonClasses } from "@/components/ui/button";
@@ -10,7 +9,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireUser } from "@/lib/auth/guards";
 import { getLearningGoals } from "@/lib/data/goals";
-import { isDemoModeEnabled } from "@/lib/demo/fixtures";
 import {
   formatSupportModes,
   learningGoalStatusLabels,
@@ -22,7 +20,6 @@ export const metadata: Metadata = { title: "Tujuan belajar" };
 export default async function GoalsPage() {
   await requireUser("/goals");
   const goals = await getLearningGoals();
-  const demoEnabled = isDemoModeEnabled();
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,8 +112,6 @@ export default async function GoalsPage() {
           )}
         </CardContent>
       </Card>
-
-      {goals.length === 0 && demoEnabled ? <DemoGoalsSection /> : null}
     </div>
   );
 }

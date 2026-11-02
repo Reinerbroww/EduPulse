@@ -1,19 +1,51 @@
 import { z } from "zod";
 
-export const partnerRequestSchema = z.object({
-  recipientId: z.string().uuid("Penerima tidak valid."),
-  learningGoalId: z
-    .string()
-    .uuid("Tujuan belajar tidak valid.")
-    .optional()
-    .or(z.literal("")),
-  message: z
-    .string()
-    .trim()
-    .max(500, "Pesan maksimal 500 karakter.")
-    .optional()
-    .or(z.literal("")),
-});
+export const partnerRequestSchema = z
+  .object({
+    recipientId: z.string().uuid("Penerima tidak valid."),
+    learningGoalId: z
+      .string()
+      .uuid("Tujuan belajar tidak valid.")
+      .optional()
+      .or(z.literal("")),
+    preferredMode: z.enum(["online", "in_person"], {
+      message: "Pilih mode pertemuan.",
+    }),
+    meetingUrl: z
+      .string()
+      .trim()
+      .url("Tautan pertemuan harus berupa URL yang valid.")
+      .optional()
+      .or(z.literal("")),
+    meetingLocation: z
+      .string()
+      .trim()
+      .max(300, "Titik pertemuan maksimal 300 karakter.")
+      .optional()
+      .or(z.literal("")),
+    message: z
+      .string()
+      .trim()
+      .max(500, "Pesan maksimal 500 karakter.")
+      .optional()
+      .or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (data.preferredMode === "online" && !data.meetingUrl) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Partner online wajib memiliki tautan pertemuan.",
+        path: ["meetingUrl"],
+      });
+    }
+    if (data.preferredMode === "in_person" && !data.meetingLocation) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Partner tatap muka wajib memiliki titik pertemuan.",
+        path: ["meetingLocation"],
+      });
+    }
+  });
 
 export const partnerResponseSchema = z.object({
   requestId: z.string().uuid("Permintaan tidak valid."),

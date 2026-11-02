@@ -33,6 +33,8 @@ export interface MentorServiceSelf {
   description: string;
   duration_minutes: number;
   delivery_mode: string;
+  meeting_url: string | null;
+  meeting_location: string | null;
   price_type: string;
   price_amount: number;
   currency: string;
@@ -47,7 +49,7 @@ export async function listMyMentorServices(
   const { data, error } = await supabase
     .from("mentor_services")
     .select(
-      "id, topic_id, title, description, duration_minutes, delivery_mode, price_type, price_amount, currency, cancellation_policy, is_active",
+      "id, topic_id, title, description, duration_minutes, delivery_mode, meeting_url, meeting_location, price_type, price_amount, currency, cancellation_policy, is_active",
     )
     .eq("mentor_id", userId)
     .order("created_at", { ascending: false });

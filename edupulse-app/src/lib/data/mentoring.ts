@@ -12,6 +12,8 @@ export interface BookingDetail {
     learner_objective: string;
     learning_goal_id: string | null;
     price_type_snapshot: string;
+    meeting_url_snapshot: string | null;
+    meeting_location_snapshot: string | null;
   };
   mentorName: string | null;
   learnerName: string | null;
@@ -58,7 +60,7 @@ export async function getBookingDetail(
   const { data: booking, error } = await supabase
     .from("mentor_bookings")
     .select(
-      "id, learner_id, mentor_id, service_title_snapshot, starts_at, ends_at, status, learner_objective, learning_goal_id, price_type_snapshot",
+      "id, learner_id, mentor_id, service_title_snapshot, starts_at, ends_at, status, learner_objective, learning_goal_id, price_type_snapshot, meeting_url_snapshot, meeting_location_snapshot",
     )
     .eq("id", bookingId)
     .maybeSingle();

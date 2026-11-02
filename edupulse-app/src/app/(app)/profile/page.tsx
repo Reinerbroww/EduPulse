@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
 import { AvatarCard } from "@/components/app/avatar-card";
+import { ReviewList, ReviewSummaryLine } from "@/components/app/review-list";
 import { AvailabilityManager } from "@/components/app/availability-manager";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { buttonClasses } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { getCurrentUserContext } from "@/lib/data/profile";
 import { isCurrentUserModerator } from "@/lib/data/moderation";
 import { listBlockedProfiles } from "@/lib/data/partners";
+import { getUserReviewSummary, listUserReviews } from "@/lib/data/reviews";
 import { listMyAvailability } from "@/lib/data/settings";
 import { unblockUser } from "@/lib/safety/actions";
 import { educationLevelLabels, labelFor } from "@/lib/status";
@@ -22,11 +24,14 @@ export default async function ProfilePage() {
   const context = await getCurrentUserContext();
   const profile = context?.profile ?? null;
   const safety = context?.safety ?? null;
-  const [blocked, isModerator, availability] = await Promise.all([
-    listBlockedProfiles(user.id),
-    isCurrentUserModerator(),
-    listMyAvailability(user.id),
-  ]);
+  const [blocked, isModerator, availability, reviewSummary, reviews] =
+    await Promise.all([
+      listBlockedProfiles(user.id),
+      isCurrentUserModerator(),
+      listMyAvailability(user.id),
+      getUserReviewSummary(user.id),
+      listUserReviews(user.id),
+    ]);
 
   const rows: Array<{ label: string; value: string }> = [
     { label: "Nama tampilan", value: profile?.display_name ?? "-" },
@@ -74,6 +79,19 @@ export default async function ProfilePage() {
               <span className="font-medium">{row.value}</span>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Skor kepercayaan</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <ReviewSummaryLine summary={reviewSummary} />
+          <ReviewList
+            reviews={reviews}
+            emptyText="Ulasan dari sesi yang sudah selesai akan muncul di sini."
+          />
         </CardContent>
       </Card>
 

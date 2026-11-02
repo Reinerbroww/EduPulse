@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DemoBadge } from "@/components/app/demo-groups";
-import { DemoGoalsPreview } from "@/components/app/demo-goals";
 import { PageHeader } from "@/components/app/page-header";
 import { CalendarIcon } from "@/components/brand/icons";
 import { Alert } from "@/components/ui/alert";
@@ -18,7 +16,6 @@ import {
   getMyUpcomingSessions,
   type UpcomingSessionKind,
 } from "@/lib/data/upcoming-sessions";
-import { isDemoModeEnabled, DEMO_DASHBOARD_DISCLAIMER, DEMO_LABEL } from "@/lib/demo/fixtures";
 import {
   bookingStatusLabels,
   bookingStatusTones,
@@ -63,10 +60,6 @@ export default async function DashboardPage({
     getActiveGoalCount(user.id),
     getMyUpcomingSessions(user.id),
   ]);
-
-  const demoEnabled = isDemoModeEnabled();
-  const isAccountEmpty =
-    activeGoalCount === 0 && upcomingSessions.length === 0;
 
   return (
     <div>
@@ -247,56 +240,6 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
       </div>
-
-      {isAccountEmpty && demoEnabled ? (
-        <div className="mt-6 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold">
-              Pratinjau saat akunmu aktif
-            </h2>
-            <DemoBadge />
-          </div>
-          <Alert tone="warning" role="alert">
-            <strong className="font-semibold">
-              {DEMO_LABEL} — bukan data nyata.
-            </strong>{" "}
-            {DEMO_DASHBOARD_DISCLAIMER}
-          </Alert>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <DemoGoalsPreview />
-            <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium">
-                    Sesi mentoring (contoh)
-                  </p>
-                  <p className="text-xs text-muted">
-                    Sabtu, 14.00–15.00
-                  </p>
-                </div>
-                <DemoBadge />
-              </div>
-              <p className="text-xs text-muted">
-                Sesi contoh untuk memperlihatkan tampilan kartu sesi mendatang.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/goals/new"
-              className={buttonClasses("primary", "md", "no-underline")}
-            >
-              Buat tujuan pertama
-            </Link>
-            <Link
-              href="/discover"
-              className={buttonClasses("secondary", "md", "no-underline")}
-            >
-              Jelajahi partner & kelompok
-            </Link>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/app/page-header";
+import { ReviewList } from "@/components/app/review-list";
+import { SessionReviewForm } from "@/components/app/session-review-form";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,9 +12,14 @@ import { Input, Textarea } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireUser } from "@/lib/auth/guards";
 import {
+  getUserReviewSummaries,
+  listSessionReviews,
+} from "@/lib/data/reviews";
+import {
   getMySessionMembership,
   getSessionDetail,
 } from "@/lib/data/sessions";
+import { hasSessionEnded } from "@/lib/sessions/time";
 import {
   addChecklistItem,
   addSessionNote,
@@ -21,6 +28,8 @@ import {
   toggleChecklistItem,
 } from "@/lib/sessions/actions";
 import {
+  labelFor,
+  meetingModeLabels,
   sessionMemberRoleLabels,
   sessionMemberStatusLabels,
   sessionMemberStatusTones,
@@ -45,9 +54,10 @@ export default async function SessionDetailPage({
   const { sessionId } = await params;
   const user = await requireUser(`/sessions/${sessionId}`);
 
-  const [detail, membership] = await Promise.all([
+  const [detail, membership, reviews] = await Promise.all([
     getSessionDetail(sessionId),
     getMySessionMembership(sessionId, user.id),
+    listSessionReviews(sessionId),
   ]);
 
   if (!detail) notFound();
@@ -55,6 +65,21 @@ export default async function SessionDetailPage({
   const { session, members, checklist, notes } = detail;
   const isParticipant = membership !== null;
   const isOrganizer = session.created_by === user.id;
+  const reviewSummaries = await getUserReviewSummaries(
+    members.map((member) => member.user_id),
+  );
+  const sessionEnded = hasSessionEnded(session.status, session.ends_at);
+  const reviewableParticipants = members
+    .filter(
+      (member) =>
+        member.user_id !== user.id &&
+        ["confirmed", "attended"].includes(member.status),
+    )
+    .map((member) => ({
+      id: member.user_id,
+      name: member.profiles?.display_name ?? "Pengguna",
+    }));
+  const myReview = reviews.find((review) => review.reviewer_id === user.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,7 +109,20 @@ export default async function SessionDetailPage({
                   {formatDateTime(session.ends_at)}
                 </span>
               </div>
-              {session.external_meeting_url ? (
+              <div className="flex justify-between gap-3">
+                <span className="text-muted">Mode pertemuan</span>
+                <span className="font-medium">
+                  {labelFor(meetingModeLabels, session.delivery_mode)}
+                </span>
+              </div>
+              {session.delivery_mode === "in_person" ? (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted">Titik pertemuan</span>
+                  <span className="text-right font-medium">
+                    {session.meeting_location ?? "Belum ditentukan"}
+                  </span>
+                </div>
+              ) : session.external_meeting_url ? (
                 <a
                   href={session.external_meeting_url}
                   target="_blank"
@@ -93,7 +131,9 @@ export default async function SessionDetailPage({
                 >
                   Buka tautan pertemuan
                 </a>
-              ) : null}
+              ) : (
+                <p className="text-muted">Tautan pertemuan belum tersedia.</p>
+              )}
             </CardContent>
           </Card>
 
@@ -220,6 +260,43 @@ export default async function SessionDetailPage({
                   </form>
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ulasan sesi</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <ReviewList
+                    reviews={reviews}
+                    emptyText="Belum ada ulasan untuk sesi ini."
+                  />
+
+                  {sessionEnded && reviewableParticipants.length > 0 ? (
+                    <div className="border-t border-border pt-4">
+                      <p className="mb-3 text-sm font-medium">
+                        Bagikan pengalamanmu dengan peserta lain.
+                      </p>
+                      <SessionReviewForm
+                        sessionId={sessionId}
+                        participants={reviewableParticipants}
+                        initialReview={
+                          myReview
+                            ? {
+                                revieweeId: myReview.reviewee_id,
+                                rating: myReview.rating,
+                                comment: myReview.comment,
+                              }
+                            : null
+                        }
+                      />
+                    </div>
+                  ) : !sessionEnded ? (
+                    <p className="text-xs text-muted">
+                      Ulasan dapat dikirim setelah sesi selesai.
+                    </p>
+                  ) : null}
+                </CardContent>
+              </Card>
             </>
           ) : (
             <Card>
@@ -290,6 +367,14 @@ export default async function SessionDetailPage({
                         </p>
                         <p className="text-xs text-muted">
                           {sessionMemberRoleLabels[member.role] ?? member.role}
+                          {reviewSummaries.get(member.user_id)?.review_count
+                            ? ` · Rating ${reviewSummaries
+                                .get(member.user_id)
+                                ?.average_rating.toFixed(1)} (${
+                                reviewSummaries.get(member.user_id)
+                                  ?.review_count
+                              })`
+                            : ""}
                         </p>
                       </div>
                     </div>

@@ -19,6 +19,9 @@ export async function sendPartnerRequest(
   const parsed = partnerRequestSchema.safeParse({
     recipientId: formData.get("recipientId"),
     learningGoalId: formData.get("learningGoalId") ?? "",
+    preferredMode: formData.get("preferredMode"),
+    meetingUrl: formData.get("meetingUrl") ?? "",
+    meetingLocation: formData.get("meetingLocation") ?? "",
     message: formData.get("message") ?? "",
   });
 
@@ -30,7 +33,14 @@ export async function sendPartnerRequest(
     };
   }
 
-  const { recipientId, learningGoalId, message } = parsed.data;
+  const {
+    recipientId,
+    learningGoalId,
+    preferredMode,
+    meetingUrl,
+    meetingLocation,
+    message,
+  } = parsed.data;
 
   if (recipientId === user.id) {
     return { status: "error", message: "Kamu tidak dapat mengirim permintaan ke diri sendiri." };
@@ -73,6 +83,9 @@ export async function sendPartnerRequest(
     requester_id: user.id,
     recipient_id: recipientId,
     learning_goal_id: learningGoalId || null,
+    preferred_mode: preferredMode,
+    meeting_url: meetingUrl || null,
+    meeting_location: meetingLocation || null,
     message: message || null,
   });
 

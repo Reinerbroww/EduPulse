@@ -23,7 +23,8 @@ export const mentorProfileSchema = z.object({
   isAcceptingBookings: z.coerce.boolean().optional(),
 });
 
-export const mentorServiceSchema = z.object({
+export const mentorServiceSchema = z
+  .object({
   title: z
     .string()
     .trim()
@@ -41,6 +42,18 @@ export const mentorServiceSchema = z.object({
     .min(15, "Durasi minimal 15 menit.")
     .max(480, "Durasi maksimal 480 menit."),
   deliveryMode: z.enum(["online_external", "in_person"]),
+  meetingUrl: z
+    .string()
+    .trim()
+    .url("Tautan pertemuan harus berupa URL yang valid.")
+    .optional()
+    .or(z.literal("")),
+  meetingLocation: z
+    .string()
+    .trim()
+    .max(300, "Titik pertemuan maksimal 300 karakter.")
+    .optional()
+    .or(z.literal("")),
   priceType: z.enum(["free", "paid"]),
   priceAmount: z.coerce.number().min(0, "Harga tidak boleh negatif."),
   cancellationPolicy: z
@@ -48,7 +61,23 @@ export const mentorServiceSchema = z.object({
     .trim()
     .min(3, "Ketentuan pembatalan minimal 3 karakter.")
     .max(1000, "Ketentuan pembatalan maksimal 1000 karakter."),
-});
+  })
+  .superRefine((data, ctx) => {
+    if (data.deliveryMode === "online_external" && !data.meetingUrl) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Layanan online wajib memiliki tautan pertemuan.",
+        path: ["meetingUrl"],
+      });
+    }
+    if (data.deliveryMode === "in_person" && !data.meetingLocation) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Layanan tatap muka wajib memiliki titik pertemuan.",
+        path: ["meetingLocation"],
+      });
+    }
+  });
 
 export const mentorSlotSchema = z
   .object({

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/app/page-header";
-import { DemoSessionsSection } from "@/components/app/demo-sessions";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +15,6 @@ import {
   type GroupMemberRow,
 } from "@/lib/data/groups";
 import { getGroupCover } from "@/lib/groups/covers";
-import { isDemoModeEnabled } from "@/lib/demo/fixtures";
 import { listGroupSessions } from "@/lib/data/sessions";
 import {
   respondJoinRequest,
@@ -30,6 +28,7 @@ import {
   groupStatusLabels,
   groupStatusTones,
   groupVisibilityLabels,
+  meetingModeLabels,
   sessionStatusLabels,
   sessionStatusTones,
 } from "@/lib/status";
@@ -58,7 +57,6 @@ export default async function GroupDetailPage({
   const isPending = membership?.status === "pending";
   const isFull = activeMembers.length >= group.max_members;
   const cover = getGroupCover(group.cover_image_key);
-  const demoEnabled = isDemoModeEnabled();
 
   return (
     <div className="flex flex-col gap-6">
@@ -113,7 +111,8 @@ export default async function GroupDetailPage({
                         {new Date(session.starts_at).toLocaleString("id-ID", {
                           dateStyle: "medium",
                           timeStyle: "short",
-                        })}
+                        })}{" "}
+                        · {meetingModeLabels[session.delivery_mode] ?? session.delivery_mode}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -143,10 +142,6 @@ export default async function GroupDetailPage({
               ) : null}
             </CardContent>
           </Card>
-
-          {sessions.length === 0 && demoEnabled ? (
-            <DemoSessionsSection groupId={isActiveMember ? groupId : undefined} />
-          ) : null}
 
           {isOwner && pendingMembers.length > 0 ? (
             <Card>
