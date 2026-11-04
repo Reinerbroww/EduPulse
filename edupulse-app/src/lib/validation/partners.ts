@@ -23,6 +23,14 @@ export const partnerRequestSchema = z
       .max(300, "Titik pertemuan maksimal 300 karakter.")
       .optional()
       .or(z.literal("")),
+    proposedStartsAt: z.coerce.date({
+      message: "Usulan waktu mulai tidak valid.",
+    }),
+    proposedDurationMinutes: z.coerce
+      .number({ message: "Durasi sesi tidak valid." })
+      .int("Durasi sesi tidak valid.")
+      .min(15, "Durasi sesi minimal 15 menit.")
+      .max(480, "Durasi sesi maksimal 480 menit."),
     message: z
       .string()
       .trim()
@@ -31,6 +39,13 @@ export const partnerRequestSchema = z
       .or(z.literal("")),
   })
   .superRefine((data, ctx) => {
+    if (data.proposedStartsAt.getTime() <= Date.now()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Usulan waktu mulai harus di masa depan.",
+        path: ["proposedStartsAt"],
+      });
+    }
     if (data.preferredMode === "online" && !data.meetingUrl) {
       ctx.addIssue({
         code: "custom",

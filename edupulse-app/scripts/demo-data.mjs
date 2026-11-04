@@ -73,6 +73,7 @@ const DEMO_SESSION_IDS = [
   "77777777-7777-4777-8777-777777777702",
   "77777777-7777-4777-8777-777777777703",
   "77777777-7777-4777-8777-777777777704",
+  "77777777-7777-4777-8777-777777777705",
 ];
 
 const DEMO_BOOKING_IDS = [
@@ -111,6 +112,7 @@ const DEMO_NOTE_IDS = [
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee04",
+  "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee05",
 ];
 
 const DEMO_REVIEW_IDS = [
@@ -1071,6 +1073,27 @@ async function seedSessions(client, userIds) {
       checklist: [],
       note: "Sesi demo yang sudah selesai agar rating dan ulasan bisa dicoba.",
     },
+    {
+      id: DEMO_SESSION_IDS[4],
+      createdBy: "lia",
+      groupId: null,
+      goal: "lia",
+      title: `${DEMO_NAME_PREFIX}Latihan matematika bareng Dimas`,
+      objectives:
+        "Sesi otomatis dari permintaan partner yang sudah diterima. Cocok untuk mencoba alur tanpa membuat sesi manual.",
+      days: 2,
+      hour: 16,
+      minute: 0,
+      duration: 60,
+      deliveryMode: "in_person",
+      meetingLocation: "Perpustakaan Kota, lantai 2",
+      members: [
+        ["lia", "organizer", "confirmed"],
+        ["dimas", "participant", "confirmed"],
+      ],
+      checklist: [],
+      note: "Dibuat otomatis saat permintaan partner diterima (data demo).",
+    },
   ];
 
   let checklistIndex = 0;
@@ -1187,7 +1210,25 @@ async function seedSessions(client, userIds) {
   }
 }
 
+async function columnExists(client, table, column) {
+  const result = await client.query(
+    `select 1
+       from information_schema.columns
+      where table_schema = 'public'
+        and table_name = $1
+        and column_name = $2`,
+    [table, column],
+  );
+  return result.rowCount > 0;
+}
+
 async function seedPartnerRequests(client, userIds) {
+  const supportsSchedule = await columnExists(
+    client,
+    "study_partner_requests",
+    "proposed_starts_at",
+  );
+
   const requests = [
     {
       id: DEMO_REQUEST_IDS[0],
@@ -1198,6 +1239,11 @@ async function seedPartnerRequests(client, userIds) {
       message:
         "Halo Lia! Aku lihat kamu juga belajar matematika. Mau coba belajar bareng minggu ini?",
       respondedDaysAgo: null,
+      proposedDays: 5,
+      proposedHour: 19,
+      proposedMinute: 0,
+      proposedDuration: 60,
+      meetingUrl: "https://meet.google.com/demo-partner-matematika",
     },
     {
       id: DEMO_REQUEST_IDS[1],
@@ -1210,6 +1256,11 @@ async function seedPartnerRequests(client, userIds) {
       respondedDaysAgo: 1,
       preferredMode: "in_person",
       meetingLocation: "Perpustakaan Kota, lantai 2",
+      proposedDays: 2,
+      proposedHour: 16,
+      proposedMinute: 0,
+      proposedDuration: 60,
+      sessionId: DEMO_SESSION_IDS[4],
     },
     {
       id: DEMO_REQUEST_IDS[2],
@@ -1220,33 +1271,76 @@ async function seedPartnerRequests(client, userIds) {
       message:
         "Reza, mau sharing strategi TPS dan speaking bareng? Aku juga sedang latihan public speaking.",
       respondedDaysAgo: null,
+      proposedDays: 6,
+      proposedHour: 18,
+      proposedMinute: 30,
+      proposedDuration: 45,
+      meetingUrl: "https://meet.google.com/demo-partner-speaking",
     },
   ];
 
   for (const request of requests) {
     const goal = GOALS.find((item) => item.user === request.goal);
-    await client.query(
-      `insert into public.study_partner_requests (
-         id, requester_id, recipient_id, learning_goal_id, message, status,
-         preferred_mode, meeting_url, meeting_location,
-         responded_at, created_at, updated_at
-       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-                 now() - interval '2 days', now())`,
-      [
-        request.id,
-        userIds.get(request.requester),
-        userIds.get(request.recipient),
-        goal?.id ?? null,
-        request.message,
-        request.status,
-        request.preferredMode ?? "online",
-        request.meetingUrl ?? null,
-        request.meetingLocation ?? null,
-        request.respondedDaysAgo == null
-          ? null
-          : new Date(Date.now() - request.respondedDaysAgo * 86_400_000),
-      ],
-    );
+    const proposedStartsAt =
+      request.proposedDays == null
+        ? null
+        : jakartaDateTime(
+            request.proposedDays,
+            request.proposedHour,
+            request.proposedMinute,
+          );
+    const respondedAt =
+      request.respondedDaysAgo == null
+        ? null
+        : new Date(Date.now() - request.respondedDaysAgo * 86_400_000);
+
+    if (supportsSchedule) {
+      await client.query(
+        `insert into public.study_partner_requests (
+           id, requester_id, recipient_id, learning_goal_id, message, status,
+           preferred_mode, meeting_url, meeting_location,
+           proposed_starts_at, proposed_duration_minutes, study_session_id,
+           responded_at, created_at, updated_at
+         ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                   now() - interval '2 days', now())`,
+        [
+          request.id,
+          userIds.get(request.requester),
+          userIds.get(request.recipient),
+          goal?.id ?? null,
+          request.message,
+          request.status,
+          request.preferredMode ?? "online",
+          request.meetingUrl ?? null,
+          request.meetingLocation ?? null,
+          proposedStartsAt,
+          request.proposedDuration ?? null,
+          request.sessionId ?? null,
+          respondedAt,
+        ],
+      );
+    } else {
+      await client.query(
+        `insert into public.study_partner_requests (
+           id, requester_id, recipient_id, learning_goal_id, message, status,
+           preferred_mode, meeting_url, meeting_location,
+           responded_at, created_at, updated_at
+         ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                   now() - interval '2 days', now())`,
+        [
+          request.id,
+          userIds.get(request.requester),
+          userIds.get(request.recipient),
+          goal?.id ?? null,
+          request.message,
+          request.status,
+          request.preferredMode ?? "online",
+          request.meetingUrl ?? null,
+          request.meetingLocation ?? null,
+          respondedAt,
+        ],
+      );
+    }
   }
 }
 

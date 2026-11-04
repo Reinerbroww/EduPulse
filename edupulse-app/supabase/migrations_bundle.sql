@@ -2479,3 +2479,42 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.create_booking_with_slot_reservation FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.create_booking_with_slot_reservation FROM anon;
 GRANT EXECUTE ON FUNCTION public.create_booking_with_slot_reservation TO authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Migration 016: Partner requests carry a proposed schedule
+-- ═══════════════════════════════════════════════════════════════════════════
+ALTER TABLE public.study_partner_requests
+  ADD COLUMN IF NOT EXISTS proposed_starts_at timestamptz;
+
+ALTER TABLE public.study_partner_requests
+  ADD COLUMN IF NOT EXISTS proposed_duration_minutes integer;
+
+ALTER TABLE public.study_partner_requests
+  ADD COLUMN IF NOT EXISTS study_session_id uuid
+    REFERENCES public.study_sessions(id) ON DELETE SET NULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'study_partner_requests_duration_check'
+      AND conrelid = 'public.study_partner_requests'::regclass
+  ) THEN
+    ALTER TABLE public.study_partner_requests
+      ADD CONSTRAINT study_partner_requests_duration_check
+      CHECK (
+        proposed_duration_minutes IS NULL
+        OR proposed_duration_minutes BETWEEN 15 AND 480
+      ) NOT VALID;
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS study_partner_requests_session_idx
+  ON public.study_partner_requests (study_session_id)
+  WHERE study_session_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS study_partner_requests_proposed_starts_idx
+  ON public.study_partner_requests (proposed_starts_at)
+  WHERE proposed_starts_at IS NOT NULL;

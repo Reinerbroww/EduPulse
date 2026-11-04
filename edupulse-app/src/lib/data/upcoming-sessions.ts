@@ -13,6 +13,10 @@ export interface UpcomingSessionItem {
   href: string;
 }
 
+export interface PastSessionItem extends UpcomingSessionItem {
+  hasReview: boolean;
+}
+
 interface BookingRow {
   id: string;
   learner_id: string;
@@ -139,4 +143,84 @@ export async function getMyUpcomingSessions(
     (a, b) =>
       new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
   );
+}
+
+/**
+ * Sessions the user actually took part in that have already ended. The
+ * dashboard shows these in a history card so completed sessions (and their
+ * review form) are discoverable instead of only being reachable by URL.
+ */
+export async function getMyPastSessions(
+  userId: string,
+): Promise<PastSessionItem[]> {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+
+  const { data: memberships, error: membershipError } = await supabase
+    .from("study_session_members")
+    .select("session_id")
+    .eq("user_id", userId);
+
+  if (membershipError) throw membershipError;
+
+  const sessionIds = Array.from(
+    new Set((memberships ?? []).map((row) => row.session_id as string)),
+  );
+  if (sessionIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("study_sessions")
+    .select("id, title, starts_at, ends_at, status, group_id, created_by")
+    .in("id", sessionIds)
+    .lt("ends_at", now)
+    .order("starts_at", { ascending: false })
+    .limit(8);
+
+  if (error) throw error;
+
+  const sessions = (data ?? []) as unknown as SessionRow[];
+  if (sessions.length === 0) return [];
+
+  const groupIds = Array.from(
+    new Set(
+      sessions
+        .map((session) => session.group_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+
+  const groupNameMap = new Map<string, string>();
+  if (groupIds.length > 0) {
+    const { data: groups } = await supabase
+      .from("study_groups")
+      .select("id, name")
+      .in("id", groupIds);
+    for (const group of (groups ?? []) as { id: string; name: string }[]) {
+      groupNameMap.set(group.id, group.name);
+    }
+  }
+
+  const { data: reviews } = await supabase
+    .from("study_session_reviews")
+    .select("study_session_id")
+    .eq("reviewer_id", userId)
+    .in("study_session_id", sessionIds);
+
+  const reviewedSessionIds = new Set(
+    (reviews ?? []).map((row) => row.study_session_id as string),
+  );
+
+  return sessions.map((session) => ({
+    id: `session:${session.id}`,
+    kind: session.group_id ? "group" : "partner",
+    title: session.title,
+    context: session.group_id
+      ? groupNameMap.get(session.group_id) ?? "Kelompok belajar"
+      : "Sesi belajar partner",
+    starts_at: session.starts_at,
+    ends_at: session.ends_at,
+    status: session.status,
+    href: `/sessions/${session.id}`,
+    hasReview: reviewedSessionIds.has(session.id),
+  }));
 }

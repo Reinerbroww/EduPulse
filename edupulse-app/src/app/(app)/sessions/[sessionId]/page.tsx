@@ -261,7 +261,7 @@ export default async function SessionDetailPage({
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card id="review">
                 <CardHeader>
                   <CardTitle>Ulasan sesi</CardTitle>
                 </CardHeader>
@@ -363,7 +363,16 @@ export default async function SessionDetailPage({
                       <Avatar name={member.profiles?.display_name} size="sm" />
                       <div>
                         <p className="text-sm font-medium">
-                          {member.profiles?.display_name ?? "Pengguna"}
+                          {member.user_id === user.id ? (
+                            member.profiles?.display_name ?? "Pengguna"
+                          ) : (
+                            <Link
+                              href={`/discover/partners/${member.user_id}`}
+                              className="underline-offset-2 hover:underline"
+                            >
+                              {member.profiles?.display_name ?? "Pengguna"}
+                            </Link>
+                          )}
                         </p>
                         <p className="text-xs text-muted">
                           {sessionMemberRoleLabels[member.role] ?? member.role}

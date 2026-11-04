@@ -35,6 +35,10 @@ DATABASE_URL=postgresql://postgres.<project-ref>:<password>@<host>:5432/postgres
   `postgres.<project-ref>`.
 - Script tidak membutuhkan `SUPABASE_SERVICE_ROLE_KEY`. Akun demo dibuat lewat
   SQL langsung ke `auth.users` dan `auth.identities`.
+- Jalankan `supabase/migrations/20261103120000_016_partner_request_schedule.sql`
+  (atau `supabase/migrations_bundle.sql`) agar permintaan partner menyimpan
+  usulan jadwal dan sesi otomatis. Bila migrasi belum diterapkan, seed tetap
+  berjalan dengan skema lama dan fitur jadwal otomatis dinonaktifkan.
 
 ### Perintah
 
@@ -69,15 +73,31 @@ Saran alur review:
 - Login sebagai **Demo — Nadia** atau **Demo — Ayu** untuk mengelola kelompok
   dan sesi kelompok.
 
+### Alur review cepat
+
+1. **Jadwal partner otomatis.** Login sebagai Demo — Reza, buka profil Demo —
+   Lia, lalu kirim permintaan dengan usulan waktu. Login sebagai Demo — Lia dan
+   terima permintaan di `/requests`; sesi langsung muncul di dashboard tanpa
+   membuat sesi manual.
+2. **Sesi selesai & ulasan.** Login sebagai Demo — Lia. Di dashboard, kartu
+   **Riwayat sesi selesai** memuat “Demo — Rekap latihan Python pekan lalu”.
+   Klik **Beri ulasan** untuk mengirim ulasan, lalu lihat hasilnya di profil
+   Nadia.
+3. **Skor kepercayaan.** Buka `/discover/partners/<id>` atau
+   `/discover/mentors/<id>` untuk melihat ringkasan skor dan daftar ulasan.
+   Nama peserta di halaman sesi juga dapat diklik menuju profil mereka.
+
 ### Isi data demo
 
 - 7 akun dengan profil, topik, dan waktu luang.
 - 5 tujuan belajar dengan dukungan `partner`, `group`, dan/atau `mentor`.
 - 3 kelompok beserta anggota.
-- 3 sesi: dua sesi kelompok dan satu sesi partner tanpa kelompok.
+- 5 sesi: dua sesi kelompok, dua sesi partner mendatang, dan satu sesi partner
+  selesai dengan ulasan.
 - 3 booking mentoring dengan status `pending`, `confirmed`, dan `completed`.
-- 3 permintaan partner, update progres tujuan, catatan sesi, checklist, feedback,
-  dan ringkasan mentoring.
+- 3 permintaan partner: dua `pending` dengan usulan jadwal dan satu `accepted`
+  yang sudah tertaut ke sesi otomatis, plus update progres tujuan, catatan sesi,
+  checklist, feedback, dan ringkasan mentoring.
 
 ### Keamanan seed/reset
 

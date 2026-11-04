@@ -257,17 +257,43 @@ export default async function PartnerDetailPage({
                           ? ` · ${detail.request.meeting_url}`
                           : ""}
                     </p>
-                    <Link
-                      href="/requests"
-                      className="text-sm font-medium text-primary no-underline"
-                    >
-                      Buka halaman permintaan
-                    </Link>
+                    {detail.request.proposed_starts_at ? (
+                      <p className="text-sm text-muted">
+                        Usulan jadwal:{" "}
+                        {new Date(
+                          detail.request.proposed_starts_at,
+                        ).toLocaleString("id-ID", {
+                          dateStyle: "full",
+                          timeStyle: "short",
+                        })}
+                        {detail.request.proposed_duration_minutes
+                          ? ` · ${detail.request.proposed_duration_minutes} menit`
+                          : ""}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-3">
+                      <Link
+                        href="/requests"
+                        className="text-sm font-medium text-primary no-underline"
+                      >
+                        Buka halaman permintaan
+                      </Link>
+                      {detail.request.study_session_id ? (
+                        <Link
+                          href={`/sessions/${detail.request.study_session_id}`}
+                          className="text-sm font-medium text-primary no-underline"
+                        >
+                          Lihat sesi
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
                 ) : (
                   <PartnerRequestForm
                     recipientId={detail.profile.id}
                     goals={activeGoals}
+                    recipientAvailability={detail.availabilityWindows}
+                    viewerAvailability={detail.viewerAvailabilityWindows}
                   />
                 )}
               </CardContent>

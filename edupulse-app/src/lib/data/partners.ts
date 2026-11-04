@@ -37,11 +37,19 @@ export interface PartnerGoal {
   target_date: string | null;
 }
 
+export interface AvailabilityWindow {
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+}
+
 export interface PartnerDetail {
   profile: ProfileSummary;
   topics: TaggedTopic[];
   goals: PartnerGoal[];
   availabilityDays: number[];
+  availabilityWindows: AvailabilityWindow[];
+  viewerAvailabilityWindows: AvailabilityWindow[];
   blockedByMe: boolean;
   request: {
     id: string;
@@ -52,6 +60,9 @@ export interface PartnerDetail {
     preferred_mode: string;
     meeting_url: string | null;
     meeting_location: string | null;
+    proposed_starts_at: string | null;
+    proposed_duration_minutes: number | null;
+    study_session_id: string | null;
     created_at: string;
   } | null;
   reasons: MatchReason[];
@@ -67,6 +78,9 @@ export interface PartnerRequestListItem {
   preferred_mode: string;
   meeting_url: string | null;
   meeting_location: string | null;
+  proposed_starts_at: string | null;
+  proposed_duration_minutes: number | null;
+  study_session_id: string | null;
   created_at: string;
   updated_at: string;
   counterpart: ProfileSummary | null;
@@ -350,8 +364,26 @@ export async function getPartnerDetail(
 
   const topicNames = await getTopicNameMap();
 
-  const [topicsRes, goalsRes, availRes, blockRes, requestRes, viewerRes] =
-    await Promise.all([
+  const findRequest = (columns: string) =>
+    supabase
+      .from("study_partner_requests")
+      .select(columns)
+      .or(
+        `and(requester_id.eq.${user.id},recipient_id.eq.${partnerId}),and(requester_id.eq.${partnerId},recipient_id.eq.${user.id})`,
+      )
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+  const [
+    topicsRes,
+    goalsRes,
+    availRes,
+    viewerAvailRes,
+    blockRes,
+    requestRes,
+    viewerRes,
+  ] = await Promise.all([
       supabase
         .from("profile_topics")
         .select("profile_id, topic_id, interest_type, skill_level")
@@ -365,26 +397,27 @@ export async function getPartnerDetail(
         .order("created_at", { ascending: false }),
       supabase
         .from("user_availability")
-        .select("user_id, day_of_week, is_active")
+        .select("day_of_week, start_time, end_time")
         .eq("user_id", partnerId)
-        .eq("is_active", true),
+        .eq("is_active", true)
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true }),
+      supabase
+        .from("user_availability")
+        .select("day_of_week, start_time, end_time")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true }),
       supabase
         .from("user_blocks")
         .select("blocked_user_id")
         .eq("blocker_id", user.id)
         .eq("blocked_user_id", partnerId)
         .maybeSingle(),
-      supabase
-        .from("study_partner_requests")
-        .select(
-          "id, requester_id, recipient_id, status, message, preferred_mode, meeting_url, meeting_location, created_at",
-        )
-        .or(
-          `and(requester_id.eq.${user.id},recipient_id.eq.${partnerId}),and(requester_id.eq.${partnerId},recipient_id.eq.${user.id})`,
-        )
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      findRequest(
+        "id, requester_id, recipient_id, status, message, preferred_mode, meeting_url, meeting_location, proposed_starts_at, proposed_duration_minutes, study_session_id, created_at",
+      ),
       supabase
         .from("profile_topics")
         .select("topic_id")
@@ -405,9 +438,18 @@ export async function getPartnerDetail(
     target_date: string | null;
   }[];
 
-  const availabilityDays = (availRes.data ?? []).map(
-    (r) => r.day_of_week as number,
-  );
+  let requestRow = requestRes.data as PartnerDetail["request"];
+  if (requestRes.error && isMissingColumnError(requestRes.error)) {
+    const legacyRequest = await findRequest(
+      "id, requester_id, recipient_id, status, message, preferred_mode, meeting_url, meeting_location, created_at",
+    );
+    requestRow = (legacyRequest.data as unknown as PartnerDetail["request"]) ?? null;
+  }
+
+  const availabilityWindows = (availRes.data ?? []) as AvailabilityWindow[];
+  const viewerAvailabilityWindows = (viewerAvailRes.data ??
+    []) as AvailabilityWindow[];
+  const availabilityDays = availabilityWindows.map((r) => r.day_of_week);
 
   const viewerTopics = new Set(
     (viewerRes.data ?? []).map((r) => r.topic_id as string),
@@ -450,10 +492,25 @@ export async function getPartnerDetail(
       target_date: g.target_date,
     })),
     availabilityDays,
+    availabilityWindows,
+    viewerAvailabilityWindows,
     blockedByMe: Boolean(blockRes.data),
-    request: requestRes.data ?? null,
+    request: requestRow ?? null,
     reasons,
   };
+}
+
+const PARTNER_REQUEST_LIST_COLUMNS =
+  "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, proposed_starts_at, proposed_duration_minutes, study_session_id, created_at, updated_at";
+
+const LEGACY_PARTNER_REQUEST_LIST_COLUMNS =
+  "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, created_at, updated_at";
+
+function isMissingColumnError(error: { code?: string; message?: string } | null) {
+  return (
+    error?.code === "42703" ||
+    Boolean(error?.message?.includes("does not exist"))
+  );
 }
 
 export async function listMyPartnerRequests(): Promise<{
@@ -467,27 +524,27 @@ export async function listMyPartnerRequests(): Promise<{
   } = await supabase.auth.getUser();
   if (!user) return { incoming: [], outgoing: [] };
 
-  const [incomingRes, outgoingRes] = await Promise.all([
+  const query = (field: "recipient_id" | "requester_id", columns: string) =>
     supabase
       .from("study_partner_requests")
-      .select(
-        "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, created_at, updated_at",
-      )
-      .eq("recipient_id", user.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("study_partner_requests")
-      .select(
-        "id, requester_id, recipient_id, status, message, learning_goal_id, preferred_mode, meeting_url, meeting_location, created_at, updated_at",
-      )
-      .eq("requester_id", user.id)
-      .order("created_at", { ascending: false }),
+      .select(columns)
+      .eq(field, user.id)
+      .order("created_at", { ascending: false });
+
+  const fetch = async (field: "recipient_id" | "requester_id") => {
+    let result = await query(field, PARTNER_REQUEST_LIST_COLUMNS);
+    if (result.error && isMissingColumnError(result.error)) {
+      result = await query(field, LEGACY_PARTNER_REQUEST_LIST_COLUMNS);
+    }
+    return (result.data ?? []) as unknown as PartnerRequestListItem[];
+  };
+
+  const [incomingRows, outgoingRows] = await Promise.all([
+    fetch("recipient_id"),
+    fetch("requester_id"),
   ]);
 
-  const rows = [
-    ...(incomingRes.data ?? []),
-    ...(outgoingRes.data ?? []),
-  ] as unknown as PartnerRequestListItem[];
+  const rows = [...incomingRows, ...outgoingRows];
 
   const counterpartIds = new Set<string>();
   for (const row of rows) {
@@ -510,6 +567,9 @@ export async function listMyPartnerRequests(): Promise<{
   const attach = (list: PartnerRequestListItem[]) =>
     list.map((row) => ({
       ...row,
+      proposed_starts_at: row.proposed_starts_at ?? null,
+      proposed_duration_minutes: row.proposed_duration_minutes ?? null,
+      study_session_id: row.study_session_id ?? null,
       counterpart:
         profileMap.get(
           row.requester_id === user.id ? row.recipient_id : row.requester_id,
@@ -517,7 +577,7 @@ export async function listMyPartnerRequests(): Promise<{
     }));
 
   return {
-    incoming: attach(incomingRes.data as unknown as PartnerRequestListItem[] ?? []),
-    outgoing: attach(outgoingRes.data as unknown as PartnerRequestListItem[] ?? []),
+    incoming: attach(incomingRows),
+    outgoing: attach(outgoingRows),
   };
 }

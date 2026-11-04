@@ -2,7 +2,7 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
-import { ReviewSummaryLine } from "@/components/app/review-list";
+import { ReviewList, ReviewSummaryLine } from "@/components/app/review-list";
 import { SafetyPanel } from "@/components/app/safety-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +11,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
 import { getMentorWithServices } from "@/lib/data/mentors";
 import { getBlockedUserIds } from "@/lib/data/partners";
-import { getUserReviewSummary } from "@/lib/data/reviews";
+import { getUserReviewSummary, listUserReviews } from "@/lib/data/reviews";
 import {
   deliveryModeLabels,
   labelFor,
@@ -52,9 +52,10 @@ export default async function MentorDetailPage({
     );
   }
 
-  const [blockedIds, reviewSummary] = await Promise.all([
+  const [blockedIds, reviewSummary, reviews] = await Promise.all([
     getBlockedUserIds(user.id),
     getUserReviewSummary(mentorId),
+    listUserReviews(mentorId, 5),
   ]);
   const isBlocked = blockedIds.has(mentorId);
 
@@ -165,6 +166,18 @@ export default async function MentorDetailPage({
                   </div>
                 ))
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Ulasan terbaru</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ReviewList
+                reviews={reviews}
+                emptyText="Belum ada ulasan untuk mentor ini."
+              />
             </CardContent>
           </Card>
         </div>

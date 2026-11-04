@@ -13,6 +13,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { getCurrentUserContext } from "@/lib/data/profile";
 import { getActiveGoalCount } from "@/lib/data/goals";
 import {
+  getMyPastSessions,
   getMyUpcomingSessions,
   type UpcomingSessionKind,
 } from "@/lib/data/upcoming-sessions";
@@ -56,9 +57,10 @@ export default async function DashboardPage({
   const displayName = profile?.display_name ?? "Pelajar";
   const isMinor = safety?.age_band === "under_18";
 
-  const [activeGoalCount, upcomingSessions] = await Promise.all([
+  const [activeGoalCount, upcomingSessions, pastSessions] = await Promise.all([
     getActiveGoalCount(user.id),
     getMyUpcomingSessions(user.id),
+    getMyPastSessions(user.id),
   ]);
 
   return (
@@ -240,6 +242,69 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
       </div>
+
+      {pastSessions.length > 0 ? (
+        <section className="mt-6">
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle>Riwayat sesi selesai</CardTitle>
+                <p className="text-sm text-muted">
+                  Beri ulasan untuk memperkuat skor kepercayaan partner dan
+                  mentor.
+                </p>
+              </div>
+              <Badge tone="neutral">{pastSessions.length} sesi</Badge>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {pastSessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border p-4"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={SESSION_KIND_TONES[session.kind]}>
+                        {SESSION_KIND_LABELS[session.kind]}
+                      </Badge>
+                      <Link
+                        href={session.href}
+                        className="text-sm font-medium underline-offset-2 hover:underline"
+                      >
+                        {session.title}
+                      </Link>
+                    </div>
+                    <p className="text-xs text-muted">
+                      {session.context ? `${session.context} · ` : ""}
+                      {new Date(session.ends_at).toLocaleString("id-ID", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      value={session.status}
+                      labels={sessionStatusLabels}
+                      tones={sessionStatusTones}
+                    />
+                    <Link
+                      href={`${session.href}#review`}
+                      className={buttonClasses(
+                        session.hasReview ? "secondary" : "primary",
+                        "sm",
+                        "no-underline",
+                      )}
+                    >
+                      {session.hasReview ? "Lihat ulasan" : "Beri ulasan"}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
     </div>
   );
 }

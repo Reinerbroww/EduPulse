@@ -27,6 +27,13 @@ import type { PartnerRequestListItem } from "@/lib/data/partners";
 
 export const metadata: Metadata = { title: "Permintaan Belajar" };
 
+function formatSchedule(value: string) {
+  return new Date(value).toLocaleString("id-ID", {
+    dateStyle: "full",
+    timeStyle: "short",
+  });
+}
+
 function RequestCard({
   request,
   direction,
@@ -72,6 +79,15 @@ function RequestCard({
             : ""}
       </p>
 
+      {request.proposed_starts_at ? (
+        <p className="text-xs text-muted">
+          Usulan jadwal: {formatSchedule(request.proposed_starts_at)}
+          {request.proposed_duration_minutes
+            ? ` · ${request.proposed_duration_minutes} menit`
+            : ""}
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap gap-2">
         {direction === "incoming" && request.status === "pending" && (
           <>
@@ -110,14 +126,25 @@ function RequestCard({
           </form>
         )}
 
-        {request.status === "accepted" && request.counterpart && (
+        {request.status === "accepted" && request.study_session_id && (
           <Link
-            href={`/sessions/new?partnerId=${request.counterpart.id}`}
+            href={`/sessions/${request.study_session_id}`}
             className={buttonClasses("primary", "sm", "no-underline")}
           >
-            Buat sesi bersama
+            Lihat sesi
           </Link>
         )}
+
+        {request.status === "accepted" &&
+          !request.study_session_id &&
+          request.counterpart && (
+            <Link
+              href={`/sessions/new?partnerId=${request.counterpart.id}`}
+              className={buttonClasses("primary", "sm", "no-underline")}
+            >
+              Jadwalkan sesi
+            </Link>
+          )}
 
         {goalHref && (
           <Link
