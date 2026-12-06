@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/data/profile";
 import { listActiveTopics } from "@/lib/data/topics";
 import { DEMO_NAME_PREFIX, isDemoModeEnabled } from "@/lib/demo/fixtures";
 
@@ -222,9 +223,7 @@ function scoreReasons(reasons: MatchReason[]): number {
 export async function listMatchCandidates(): Promise<MatchCandidate[]> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return [];
 
   const [profilesRes, topicsRes, goalsRes, availRes, blocksRes] =
@@ -348,9 +347,7 @@ export async function getPartnerDetail(
 ): Promise<PartnerDetail | null> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
 
   const { data: profile } = await supabase
@@ -519,9 +516,7 @@ export async function listMyPartnerRequests(): Promise<{
 }> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { incoming: [], outgoing: [] };
 
   const query = (field: "recipient_id" | "requester_id", columns: string) =>

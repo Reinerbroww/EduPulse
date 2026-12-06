@@ -78,18 +78,21 @@ export default async function DashboardPage({
 }) {
   const user = await requireUser("/dashboard");
   const sp = await searchParams;
-  const context = await getCurrentUserContext();
+
+  // Everything the dashboard needs loads in parallel.
+  const [context, activeGoalCount, upcomingSessions, pastSessions] =
+    await Promise.all([
+    getCurrentUserContext(),
+    getActiveGoalCount(user.id),
+    getMyUpcomingSessions(user.id),
+    getMyPastSessions(user.id),
+  ]);
 
   const profile = context?.profile ?? null;
   const safety = context?.safety ?? null;
   const displayName = profile?.display_name ?? "Pelajar";
   const isMinor = safety?.age_band === "under_18";
 
-  const [activeGoalCount, upcomingSessions, pastSessions] = await Promise.all([
-    getActiveGoalCount(user.id),
-    getMyUpcomingSessions(user.id),
-    getMyPastSessions(user.id),
-  ]);
 
   return (
     <div>

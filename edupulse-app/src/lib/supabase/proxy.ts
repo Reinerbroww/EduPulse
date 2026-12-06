@@ -61,9 +61,11 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: call before generating any response so a token refresh can be
   // written back to the response cookies.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // `getClaims()` refreshes an expired session (writing the new cookies via
+  // `setAll`) and verifies the JWT locally with cached signing keys, so most
+  // requests no longer wait on a round trip to the Auth server.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   const { pathname, search } = request.nextUrl;
 

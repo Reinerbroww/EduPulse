@@ -21,17 +21,17 @@ export const metadata: Metadata = { title: "Profil" };
 
 export default async function ProfilePage() {
   const user = await requireUser("/profile");
-  const context = await getCurrentUserContext();
-  const profile = context?.profile ?? null;
-  const safety = context?.safety ?? null;
-  const [blocked, isModerator, availability, reviewSummary, reviews] =
+  const [context, blocked, isModerator, availability, reviewSummary, reviews] =
     await Promise.all([
+      getCurrentUserContext(),
       listBlockedProfiles(user.id),
       isCurrentUserModerator(),
       listMyAvailability(user.id),
       getUserReviewSummary(user.id),
       listUserReviews(user.id),
     ]);
+  const profile = context?.profile ?? null;
+  const safety = context?.safety ?? null;
 
   const rows: Array<{ label: string; value: string }> = [
     { label: "Nama tampilan", value: profile?.display_name ?? "-" },

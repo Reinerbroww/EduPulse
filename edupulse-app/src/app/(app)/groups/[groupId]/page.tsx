@@ -43,11 +43,13 @@ export default async function GroupDetailPage({
   const { groupId } = await params;
   const user = await requireUser(`/groups/${groupId}`);
 
-  const detail = await getGroupDetail(groupId);
+  const [detail, membership, sessions] = await Promise.all([
+    getGroupDetail(groupId),
+    getMyMembership(groupId, user.id),
+    listGroupSessions(groupId),
+  ]);
   if (!detail) notFound();
 
-  const membership = await getMyMembership(groupId, user.id);
-  const sessions = await listGroupSessions(groupId);
   const { group, members } = detail;
 
   const isOwner = group.owner_id === user.id;

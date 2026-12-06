@@ -43,7 +43,11 @@ export default async function BookingDetailPage({
 }: BookingDetailPageProps) {
   const { bookingId } = await params;
   const user = await requireUser(`/bookings/${bookingId}`);
-  const detail = await getBookingDetail(bookingId, user.id);
+  // The block list is small; loading it alongside the booking saves a round trip.
+  const [detail, blockedUserIds] = await Promise.all([
+    getBookingDetail(bookingId, user.id),
+    getBlockedUserIds(user.id),
+  ]);
 
   if (!detail) {
     return (
@@ -60,7 +64,7 @@ export default async function BookingDetailPage({
     ? detail.mentorName ?? "Mentor"
     : detail.learnerName ?? "Pembelajar";
   const blockedIds =
-    isLearner || isMentor ? await getBlockedUserIds(user.id) : new Set<string>();
+    isLearner || isMentor ? blockedUserIds : new Set<string>();
 
   return (
     <div className="flex flex-col gap-6">

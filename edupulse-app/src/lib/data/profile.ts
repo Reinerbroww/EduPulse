@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 
 export type CurrentUser = {
@@ -29,15 +31,23 @@ const PROFILE_COLUMNS =
 
 const SAFETY_COLUMNS = "user_id, age_band, profile_visibility, updated_at";
 
-export async function getSessionUser(): Promise<CurrentUser | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+// Memoized per request: layouts, guards and loaders can all ask for the user
+// without repeating the check. `getClaims()` verifies the JWT signature locally
+// with the project's (cached) signing keys instead of calling the Auth server
+// on every render; with legacy symmetric keys it falls back to that call.
+export const getSessionUser = cache(
+  async (): Promise<CurrentUser | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getClaims();
 
-  if (!user) return null;
-  return { id: user.id, email: user.email ?? null };
-}
+    const claims = data?.claims;
+    if (error || !claims?.sub) return null;
+    return {
+      id: claims.sub,
+      email: typeof claims.email === "string" ? claims.email : null,
+    };
+  },
+);
 
 export type CurrentUserContext = {
   user: CurrentUser;
@@ -45,7 +55,9 @@ export type CurrentUserContext = {
   safety: SafetySettingsRow | null;
 };
 
-export async function getCurrentUserContext(): Promise<CurrentUserContext | null> {
+// Memoized per request so the dashboard, onboarding and profile pages share one
+// profile + safety lookup per render.
+export const getCurrentUserContext = cache(async (): Promise<CurrentUserContext | null> => {
   const user = await getSessionUser();
   if (!user) return null;
 
@@ -68,4 +80,4 @@ export async function getCurrentUserContext(): Promise<CurrentUserContext | null
     profile: profileResult.data ?? null,
     safety: safetyResult.data ?? null,
   };
-}
+});

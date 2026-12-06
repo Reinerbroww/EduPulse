@@ -35,6 +35,16 @@ interface SessionRow {
   status: string;
   group_id: string | null;
   created_by: string;
+  // Embedded via the study_sessions.group_id foreign key.
+  study_groups: { name: string } | null;
+}
+
+// Group names come back embedded in the same request, saving a round trip.
+const SESSION_COLUMNS =
+  "id, title, starts_at, ends_at, status, group_id, created_by, study_groups(name)";
+
+function groupNameOf(session: SessionRow): string {
+  return session.study_groups?.name ?? "Kelompok belajar";
 }
 
 export async function getMyUpcomingSessions(
@@ -55,7 +65,7 @@ export async function getMyUpcomingSessions(
       .order("starts_at"),
     supabase
       .from("study_sessions")
-      .select("id, title, starts_at, ends_at, status, group_id, created_by")
+      .select(SESSION_COLUMNS)
       .gte("starts_at", now)
       .in("status", ["planned", "in_progress"])
       .order("starts_at"),
@@ -89,25 +99,6 @@ export async function getMyUpcomingSessions(
     }
   }
 
-  const groupIds = Array.from(
-    new Set(
-      sessions
-        .map((session) => session.group_id)
-        .filter((id): id is string => Boolean(id)),
-    ),
-  );
-
-  const groupNameMap = new Map<string, string>();
-  if (groupIds.length > 0) {
-    const { data: groups } = await supabase
-      .from("study_groups")
-      .select("id, name")
-      .in("id", groupIds);
-    for (const group of (groups ?? []) as { id: string; name: string }[]) {
-      groupNameMap.set(group.id, group.name);
-    }
-  }
-
   const bookingItems: UpcomingSessionItem[] = bookings.map((booking) => {
     const isMentor = booking.mentor_id === userId;
     const counterpartId = isMentor ? booking.learner_id : booking.mentor_id;
@@ -130,9 +121,7 @@ export async function getMyUpcomingSessions(
     id: `session:${session.id}`,
     kind: session.group_id ? "group" : "partner",
     title: session.title,
-    context: session.group_id
-      ? groupNameMap.get(session.group_id) ?? "Kelompok belajar"
-      : "Sesi belajar partner",
+    context: session.group_id ? groupNameOf(session) : "Sesi belajar partner",
     starts_at: session.starts_at,
     ends_at: session.ends_at,
     status: session.status,
@@ -156,67 +145,37 @@ export async function getMyPastSessions(
   const supabase = await createClient();
   const now = new Date().toISOString();
 
-  const { data: memberships, error: membershipError } = await supabase
-    .from("study_session_members")
-    .select("session_id")
-    .eq("user_id", userId);
+  // One round trip instead of four: the membership filter is an inner join on
+  // study_session_members and the group name is embedded. The user's reviews
+  // load in parallel.
+  const [sessionsRes, reviewsRes] = await Promise.all([
+    supabase
+      .from("study_sessions")
+      .select(`${SESSION_COLUMNS}, study_session_members!inner(user_id)`)
+      .eq("study_session_members.user_id", userId)
+      .lt("ends_at", now)
+      .order("starts_at", { ascending: false })
+      .limit(8),
+    supabase
+      .from("study_session_reviews")
+      .select("study_session_id")
+      .eq("reviewer_id", userId),
+  ]);
 
-  if (membershipError) throw membershipError;
+  if (sessionsRes.error) throw sessionsRes.error;
 
-  const sessionIds = Array.from(
-    new Set((memberships ?? []).map((row) => row.session_id as string)),
-  );
-  if (sessionIds.length === 0) return [];
-
-  const { data, error } = await supabase
-    .from("study_sessions")
-    .select("id, title, starts_at, ends_at, status, group_id, created_by")
-    .in("id", sessionIds)
-    .lt("ends_at", now)
-    .order("starts_at", { ascending: false })
-    .limit(8);
-
-  if (error) throw error;
-
-  const sessions = (data ?? []) as unknown as SessionRow[];
+  const sessions = (sessionsRes.data ?? []) as unknown as SessionRow[];
   if (sessions.length === 0) return [];
 
-  const groupIds = Array.from(
-    new Set(
-      sessions
-        .map((session) => session.group_id)
-        .filter((id): id is string => Boolean(id)),
-    ),
-  );
-
-  const groupNameMap = new Map<string, string>();
-  if (groupIds.length > 0) {
-    const { data: groups } = await supabase
-      .from("study_groups")
-      .select("id, name")
-      .in("id", groupIds);
-    for (const group of (groups ?? []) as { id: string; name: string }[]) {
-      groupNameMap.set(group.id, group.name);
-    }
-  }
-
-  const { data: reviews } = await supabase
-    .from("study_session_reviews")
-    .select("study_session_id")
-    .eq("reviewer_id", userId)
-    .in("study_session_id", sessionIds);
-
   const reviewedSessionIds = new Set(
-    (reviews ?? []).map((row) => row.study_session_id as string),
+    (reviewsRes.data ?? []).map((row) => row.study_session_id as string),
   );
 
   return sessions.map((session) => ({
     id: `session:${session.id}`,
     kind: session.group_id ? "group" : "partner",
     title: session.title,
-    context: session.group_id
-      ? groupNameMap.get(session.group_id) ?? "Kelompok belajar"
-      : "Sesi belajar partner",
+    context: session.group_id ? groupNameOf(session) : "Sesi belajar partner",
     starts_at: session.starts_at,
     ends_at: session.ends_at,
     status: session.status,
