@@ -48,6 +48,7 @@ export default async function GoalProgressPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/goals", label: "Semua tujuan" }}
         title={goal.title}
         description={goal.description ?? "Progres belajar berdasarkan aktivitas yang kamu catat."}
         actions={

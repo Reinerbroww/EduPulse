@@ -1,13 +1,12 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/app/page-header";
-import { buttonClasses } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 // Shared shell for every dedicated create/edit route. Keeping title, purpose and
 // the back link in one component means list/summary pages no longer need to
-// embed forms, and navigation back to the origin stays consistent.
+// embed forms, and navigation back to the origin stays consistent. The back
+// link sits above the title, where people look for it first.
 export function FormPage({
   title,
   description,
@@ -22,17 +21,17 @@ export function FormPage({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader title={title} description={description} />
+    <div className="mx-auto flex w-full max-w-2xl flex-col">
+      <PageHeader
+        title={title}
+        description={description}
+        back={{ href: backHref, label: backLabel }}
+      />
       <Card>
-        <CardContent className="pt-5">{children}</CardContent>
+        <CardContent className="pt-5 sm:px-6 sm:pt-6 sm:pb-6">
+          {children}
+        </CardContent>
       </Card>
-      <Link
-        href={backHref}
-        className={buttonClasses("ghost", "sm", "no-underline self-start")}
-      >
-        ← {backLabel}
-      </Link>
     </div>
   );
 }

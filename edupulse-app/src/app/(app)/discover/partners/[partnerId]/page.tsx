@@ -71,6 +71,7 @@ export default async function PartnerDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/discover", label: "Jelajahi" }}
         title={detail.profile.display_name ?? "Profil Partner"}
         description={
           detail.profile.education_level

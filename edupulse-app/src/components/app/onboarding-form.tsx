@@ -15,6 +15,7 @@ import {
 } from "@/lib/status";
 import type { TopicRow } from "@/lib/data/topics";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function OnboardingForm({
   topics,
   defaultDisplayName,
@@ -42,7 +43,7 @@ export function OnboardingForm({
   const selected = new Set(selectedTopicIds);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-6" noValidate>
       <AuthFormMessage state={state} />
 
       <section className="flex flex-col gap-4">
@@ -174,6 +175,6 @@ export function OnboardingForm({
       <div className="flex items-center gap-3">
         <SubmitButton pendingLabel="Menyimpan…">Simpan &amp; lanjut</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

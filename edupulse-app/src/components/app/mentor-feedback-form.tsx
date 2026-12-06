@@ -9,6 +9,7 @@ import { Select, Textarea } from "@/components/ui/input";
 import { submitMentorFeedback } from "@/lib/mentoring/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 const RATING_OPTIONS = [
   { value: "5", label: "5 — Sangat membantu" },
   { value: "4", label: "4 — Membantu" },
@@ -32,7 +33,7 @@ export function MentorFeedbackForm({
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       <input type="hidden" name="bookingId" value={bookingId} />
 
@@ -73,6 +74,6 @@ export function MentorFeedbackForm({
           {defaultRating ? "Perbarui feedback" : "Kirim feedback"}
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

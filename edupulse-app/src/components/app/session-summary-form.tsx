@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/input";
 import { saveSessionSummary } from "@/lib/mentoring/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function SessionSummaryForm({
   bookingId,
   defaultSummary,
@@ -24,7 +25,7 @@ export function SessionSummaryForm({
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       <input type="hidden" name="bookingId" value={bookingId} />
 
@@ -62,6 +63,6 @@ export function SessionSummaryForm({
           {defaultSummary ? "Perbarui ringkasan" : "Simpan ringkasan"}
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

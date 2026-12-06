@@ -10,6 +10,7 @@ import { sendPartnerRequest } from "@/lib/partners/actions";
 import { initialFormState } from "@/lib/forms/state";
 import { dayOfWeekLabels } from "@/lib/status";
 
+import { ActionForm } from "@/components/ui/action-form";
 export interface AvailabilityWindow {
   day_of_week: number;
   start_time: string;
@@ -96,7 +97,7 @@ export function PartnerRequestForm({
   const minDateTime = now.toISOString().slice(0, 16);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       <input type="hidden" name="recipientId" value={recipientId} />
 
@@ -266,6 +267,6 @@ export function PartnerRequestForm({
           </div>
         </>
       )}
-    </form>
+    </ActionForm>
   );
 }

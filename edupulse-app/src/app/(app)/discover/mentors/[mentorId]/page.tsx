@@ -35,7 +35,8 @@ export default async function MentorDetailPage({
   if (!mentor) {
     return (
       <div>
-        <PageHeader title="Detail Mentor" />
+        <PageHeader
+        back={{ href: "/discover?tab=mentor", label: "Jelajahi mentor" }} title="Detail Mentor" />
         <EmptyState
           title="Mentor tidak ditemukan"
           description="Profil mentor ini tidak tersedia, sudah tidak aktif, atau tautannya salah."
@@ -62,7 +63,8 @@ export default async function MentorDetailPage({
   if (mentor.mentor.verification_status !== "verified") {
     return (
       <div>
-        <PageHeader title={mentor.profile.display_name ?? "Mentor"} />
+        <PageHeader
+        back={{ href: "/discover?tab=mentor", label: "Jelajahi mentor" }} title={mentor.profile.display_name ?? "Mentor"} />
         <EmptyState
           title="Mentor belum terverifikasi"
           description="Hanya mentor yang terverifikasi yang dapat ditampilkan untuk booking aktif sesuai kebijakan MVP."
@@ -82,6 +84,7 @@ export default async function MentorDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/discover?tab=mentor", label: "Jelajahi mentor" }}
         title={mentor.profile.display_name ?? "Detail Mentor"}
         description={mentor.mentor.headline}
       />

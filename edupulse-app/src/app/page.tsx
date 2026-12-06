@@ -72,7 +72,7 @@ export default function Home() {
         <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-12">
           <div className="max-w-xl">
             <p className="mb-3 inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-              Warm, collaborative &amp; trustworthy
+              Partner, kelompok &amp; mentor dalam satu tempat
             </p>
             <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">
               Belajar lebih konsisten, bersama orang yang tepat.

@@ -11,13 +11,14 @@ import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth/actions";
 import { initialAuthState } from "@/lib/auth/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "";
   const [state, formAction] = useActionState(signIn, initialAuthState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <input type="hidden" name="redirectTo" value={redirectTo} />
@@ -58,6 +59,6 @@ export function LoginForm() {
           Buat akun
         </Link>
       </div>
-    </form>
+    </ActionForm>
   );
 }

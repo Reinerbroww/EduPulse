@@ -9,6 +9,7 @@ import { Select, Textarea } from "@/components/ui/input";
 import { submitSessionReview } from "@/lib/reviews/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 const RATING_OPTIONS = [
   { value: "5", label: "5 — Sangat baik" },
   { value: "4", label: "4 — Baik" },
@@ -38,7 +39,7 @@ export function SessionReviewForm({
   if (participants.length === 0) return null;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       <input type="hidden" name="sessionId" value={sessionId} />
 
@@ -98,6 +99,6 @@ export function SessionReviewForm({
           {initialReview ? "Perbarui ulasan" : "Simpan ulasan"}
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

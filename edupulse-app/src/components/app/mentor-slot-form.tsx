@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input";
 import { createMentorSlot } from "@/lib/mentor/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function MentorSlotForm() {
   const [state, formAction] = useActionState(createMentorSlot, initialFormState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -33,6 +34,6 @@ export function MentorSlotForm() {
       <div>
         <SubmitButton pendingLabel="Menyimpan…">Tambah jadwal</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

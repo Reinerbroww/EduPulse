@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  ArrowRight,
+  Compass,
+  GraduationCap,
+  Plus,
+  Target,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { CalendarIcon } from "@/components/brand/icons";
@@ -25,6 +32,27 @@ import {
   sessionStatusLabels,
   sessionStatusTones,
 } from "@/lib/status";
+
+const QUICK_ACTIONS = [
+  {
+    href: "/goals/new",
+    label: "Buat tujuan",
+    hint: "Tetapkan target belajar baru",
+    icon: Plus,
+  },
+  {
+    href: "/discover",
+    label: "Cari partner",
+    hint: "Temukan teman belajar",
+    icon: Compass,
+  },
+  {
+    href: "/discover?tab=mentor",
+    label: "Cari mentor",
+    hint: "Booking sesi bimbingan",
+    icon: GraduationCap,
+  },
+];
 
 const SESSION_KIND_LABELS: Record<UpcomingSessionKind, string> = {
   mentoring: "Mentoring",
@@ -102,23 +130,42 @@ export default async function DashboardPage({
         </Alert>
       ) : null}
 
-      <section className="grid gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted">
-              Tujuan belajar aktif
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-end justify-between gap-3">
-            <p className="text-3xl font-semibold">{activeGoalCount}</p>
-            <Link
-              href="/goals/new"
-              className={buttonClasses("secondary", "sm", "no-underline")}
-            >
-              Buat tujuan
-            </Link>
-          </CardContent>
-        </Card>
+      <section aria-label="Aksi cepat" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Link
+          href="/goals"
+          className="group flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 no-underline shadow-soft transition-colors hover:border-primary/40"
+        >
+          <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
+            <Target aria-hidden className="size-5" />
+          </span>
+          <span>
+            <span className="block text-2xl font-semibold text-ink">
+              {activeGoalCount}
+            </span>
+            <span className="text-sm text-muted">Tujuan aktif</span>
+          </span>
+        </Link>
+        {QUICK_ACTIONS.map(({ href, label, hint, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 no-underline shadow-soft transition-colors hover:border-primary/40"
+          >
+            <span className="grid size-10 place-items-center rounded-full bg-neutral-soft text-ink transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span>
+              <span className="flex items-center gap-1 text-sm font-semibold text-ink">
+                {label}
+                <ArrowRight
+                  aria-hidden
+                  className="size-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                />
+              </span>
+              <span className="text-xs text-muted">{hint}</span>
+            </span>
+          </Link>
+        ))}
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

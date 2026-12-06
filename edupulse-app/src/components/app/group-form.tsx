@@ -13,6 +13,7 @@ import { initialFormState } from "@/lib/forms/state";
 import type { TopicRow } from "@/lib/data/topics";
 import type { GoalListItem } from "@/lib/data/goals";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function GroupForm({
   topics,
   goals,
@@ -23,7 +24,7 @@ export function GroupForm({
   const [state, formAction] = useActionState(createStudyGroup, initialFormState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <Field id="name" label="Nama kelompok" error={state.fieldErrors?.name}>
@@ -138,7 +139,7 @@ export function GroupForm({
       <div>
         <SubmitButton pendingLabel="Membuat…">Buat kelompok</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 

@@ -10,6 +10,7 @@ import { createMentorService } from "@/lib/mentor/actions";
 import { initialFormState } from "@/lib/forms/state";
 import type { TopicRow } from "@/lib/data/topics";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
   const [state, formAction] = useActionState(
     createMentorService,
@@ -18,7 +19,7 @@ export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
   const [deliveryMode, setDeliveryMode] = useState("online_external");
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <p className="rounded-[var(--radius-control)] border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-ink">
@@ -172,6 +173,6 @@ export function MentorServiceForm({ topics }: { topics: TopicRow[] }) {
       <div>
         <SubmitButton pendingLabel="Menyimpan…">Tambah layanan</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

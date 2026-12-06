@@ -15,6 +15,7 @@ import { initialFormState } from "@/lib/forms/state";
 import { dayOfWeekLabels } from "@/lib/status";
 import type { AvailabilityRow } from "@/lib/data/settings";
 
+import { ActionForm } from "@/components/ui/action-form";
 function hhmm(value: string) {
   return value.slice(0, 5);
 }
@@ -73,8 +74,8 @@ export function AvailabilityManager({ rows }: { rows: AvailabilityRow[] }) {
         </ul>
       )}
 
-      <form
-        action={formAction}
+      <ActionForm
+        action={formAction} state={state}
         className="flex flex-col gap-3 border-t border-border pt-4"
         noValidate
       >
@@ -123,7 +124,7 @@ export function AvailabilityManager({ rows }: { rows: AvailabilityRow[] }) {
         <div>
           <SubmitButton pendingLabel="Menambah…">Tambah jadwal</SubmitButton>
         </div>
-      </form>
+      </ActionForm>
     </div>
   );
 }

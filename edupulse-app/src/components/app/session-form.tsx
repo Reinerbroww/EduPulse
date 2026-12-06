@@ -9,6 +9,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { createPartnerSession, createStudySession } from "@/lib/sessions/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function SessionForm({
   groupId,
   partnerId,
@@ -23,7 +24,7 @@ export function SessionForm({
   const [deliveryMode, setDeliveryMode] = useState("online");
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       {groupId ? (
         <input type="hidden" name="groupId" value={groupId} />
@@ -119,6 +120,6 @@ export function SessionForm({
       <div>
         <SubmitButton pendingLabel="Membuat…">Buat sesi</SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

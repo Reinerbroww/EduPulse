@@ -10,6 +10,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { addGoalProgressUpdate } from "@/lib/mentoring/actions";
 import { initialFormState } from "@/lib/forms/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 const QUICK_STEPS = [5, 10, 25] as const;
 
 export function GoalProgressForm({
@@ -33,7 +34,7 @@ export function GoalProgressForm({
     Math.min(100, Math.max(0, Math.round(value)));
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
       <input type="hidden" name="learningGoalId" value={goalId} />
       {sourceSessionId && (
@@ -141,6 +142,6 @@ export function GoalProgressForm({
           Perbarui progres
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

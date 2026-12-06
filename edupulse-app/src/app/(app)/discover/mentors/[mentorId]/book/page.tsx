@@ -49,7 +49,8 @@ export default async function BookingPage({
   if (!service || !service.is_active) {
     return (
       <div>
-        <PageHeader title="Ajukan Sesi" />
+        <PageHeader
+        back={{ href: `/discover/mentors/${mentorId}`, label: "Profil mentor" }} title="Ajukan Sesi" />
         <EmptyState
           title="Layanan tidak tersedia"
           description="Layanan mentor tidak aktif atau tidak ditemukan."
@@ -61,7 +62,8 @@ export default async function BookingPage({
   if (service.price_type === "paid") {
     return (
       <div>
-        <PageHeader title="Ajukan Sesi" />
+        <PageHeader
+        back={{ href: `/discover/mentors/${mentorId}`, label: "Profil mentor" }} title="Ajukan Sesi" />
         <EmptyState
           title="Booking berbayar belum diaktifkan"
           description="MVP saat ini hanya mendukung sesi gratis. Booking berbayar akan diaktifkan setelah mekanisme pilot disetujui."
@@ -75,6 +77,7 @@ export default async function BookingPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: `/discover/mentors/${mentorId}`, label: "Profil mentor" }}
         title="Ajukan Sesi"
         description={`Mentor: ${mentor.profile.display_name ?? "-"}`}
       />

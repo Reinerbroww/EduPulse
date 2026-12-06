@@ -50,6 +50,7 @@ export default async function NewPartnerSessionPage({
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader
+        back={{ href: "/requests", label: "Kembali ke permintaan" }}
         title="Buat sesi partner"
         description={`Belajar bersama ${detail.profile.display_name ?? "partner"}`}
       />
@@ -61,12 +62,6 @@ export default async function NewPartnerSessionPage({
           <SessionForm partnerId={partnerId} />
         </CardContent>
       </Card>
-      <Link
-        href="/requests"
-        className={buttonClasses("ghost", "sm", "no-underline self-start")}
-      >
-        ← Kembali ke permintaan
-      </Link>
     </div>
   );
 }

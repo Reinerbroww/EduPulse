@@ -10,6 +10,7 @@ import { blockUser, unblockUser, submitReport } from "@/lib/safety/actions";
 import { initialFormState } from "@/lib/forms/state";
 import { reportReasonLabels } from "@/lib/status";
 
+import { ActionForm } from "@/components/ui/action-form";
 // Trust & safety controls (STEP 6, item 13): a user can always block or report
 // another user from any surface where they appear. Blocking hides them from
 // matching; reporting is never silently discarded.
@@ -52,7 +53,7 @@ export function SafetyPanel({
         <summary className="cursor-pointer text-sm font-medium text-ink">
           Laporkan {displayName}
         </summary>
-        <form action={formAction} className="mt-4 flex flex-col gap-4" noValidate>
+        <ActionForm action={formAction} state={state} className="mt-4 flex flex-col gap-4" noValidate>
           <AuthFormMessage state={state} />
           <input type="hidden" name="reportedUserId" value={userId} />
           {studyGroupId && (
@@ -101,7 +102,7 @@ export function SafetyPanel({
               Kirim laporan
             </SubmitButton>
           </div>
-        </form>
+        </ActionForm>
       </details>
     </div>
   );

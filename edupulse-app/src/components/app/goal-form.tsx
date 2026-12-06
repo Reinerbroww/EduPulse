@@ -12,6 +12,7 @@ import { supportModeLabels } from "@/lib/status";
 import type { TopicRow } from "@/lib/data/topics";
 import type { GoalListItem } from "@/lib/data/goals";
 
+import { ActionForm } from "@/components/ui/action-form";
 // One component drives both `/goals/new` (create) and `/goals/[goalId]/edit`.
 // Passing `goal` switches the action and pre-fills every control, so the two
 // dedicated routes share validation, layout and messaging.
@@ -32,7 +33,7 @@ export function GoalForm({
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       {goal ? <input type="hidden" name="goalId" value={goal.id} /> : null}
@@ -142,6 +143,6 @@ export function GoalForm({
           {goal ? "Simpan perubahan" : "Simpan tujuan"}
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

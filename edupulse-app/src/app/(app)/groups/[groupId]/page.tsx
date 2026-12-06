@@ -61,6 +61,7 @@ export default async function GroupDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/groups", label: "Semua kelompok" }}
         title={group.name}
         description={
           group.description ??

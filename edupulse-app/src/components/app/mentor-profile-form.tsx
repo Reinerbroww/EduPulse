@@ -10,6 +10,7 @@ import { upsertMentorProfile } from "@/lib/mentor/actions";
 import { initialFormState } from "@/lib/forms/state";
 import type { MentorProfileSelf } from "@/lib/data/mentor-self";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function MentorProfileForm({
   profile,
 }: {
@@ -21,7 +22,7 @@ export function MentorProfileForm({
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <Field
@@ -83,6 +84,6 @@ export function MentorProfileForm({
           {profile ? "Perbarui profil mentor" : "Buat profil mentor"}
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

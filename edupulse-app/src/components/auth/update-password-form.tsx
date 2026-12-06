@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input";
 import { updatePassword } from "@/lib/auth/actions";
 import { initialAuthState } from "@/lib/auth/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function UpdatePasswordForm() {
   const [state, formAction] = useActionState(updatePassword, initialAuthState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <Field
@@ -52,6 +53,6 @@ export function UpdatePasswordForm() {
       <SubmitButton className="w-full" pendingLabel="Menyimpan…">
         Simpan kata sandi
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

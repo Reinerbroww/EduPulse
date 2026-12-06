@@ -84,6 +84,7 @@ export default async function SessionDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={session.group_id ? { href: `/groups/${session.group_id}`, label: "Kembali ke kelompok" } : { href: "/dashboard", label: "Dashboard" }}
         title={session.title}
         description={
           session.objectives ?? "Sesi belajar tanpa tujuan tambahan."
@@ -394,19 +395,6 @@ export default async function SessionDetailPage({
                     />
                   </div>
                 ))}
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {session.group_id ? (
-            <Card>
-              <CardContent className="pt-4">
-                <Link
-                  href={`/groups/${session.group_id}`}
-                  className={buttonClasses("ghost", "sm", "no-underline")}
-                >
-                  ← Kembali ke kelompok
-                </Link>
               </CardContent>
             </Card>
           ) : null}

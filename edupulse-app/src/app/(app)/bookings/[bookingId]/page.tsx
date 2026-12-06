@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { buttonClasses } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
 import { getBookingDetail } from "@/lib/data/mentoring";
 import { getBlockedUserIds } from "@/lib/data/partners";
@@ -66,6 +65,7 @@ export default async function BookingDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/bookings", label: "Semua booking" }}
         title={booking.service_title_snapshot}
         description={`Sesi mentoring dengan ${counterpartName}`}
       />
@@ -277,17 +277,6 @@ export default async function BookingDetailPage({
                 isBlocked={blockedIds.has(counterpartId)}
                 mentorBookingId={bookingId}
               />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-4">
-              <Link
-                href="/dashboard"
-                className={buttonClasses("ghost", "sm", "no-underline")}
-              >
-                ← Kembali ke dashboard
-              </Link>
             </CardContent>
           </Card>
         </div>

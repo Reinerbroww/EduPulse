@@ -7,7 +7,12 @@ export function AuthFormMessage({ state }: { state: AuthState }) {
   if (!state.message) return null;
 
   return (
-    <Alert tone={state.status === "error" ? "danger" : "success"}>
+    <Alert
+      tone={state.status === "error" ? "danger" : "success"}
+      tabIndex={-1}
+      data-form-message=""
+      className="outline-none"
+    >
       {state.message}
     </Alert>
   );

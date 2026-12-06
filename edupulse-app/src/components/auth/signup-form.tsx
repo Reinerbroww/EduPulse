@@ -10,11 +10,12 @@ import { Input } from "@/components/ui/input";
 import { signUp } from "@/lib/auth/actions";
 import { initialAuthState } from "@/lib/auth/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function SignUpForm() {
   const [state, formAction] = useActionState(signUp, initialAuthState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <Field
@@ -70,6 +71,6 @@ export function SignUpForm() {
           Masuk di sini
         </Link>
       </p>
-    </form>
+    </ActionForm>
   );
 }

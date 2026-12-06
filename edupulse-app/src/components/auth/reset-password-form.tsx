@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { requestPasswordReset } from "@/lib/auth/actions";
 import { initialAuthState } from "@/lib/auth/state";
 
+import { ActionForm } from "@/components/ui/action-form";
 export function ResetPasswordForm() {
   const [state, formAction] = useActionState(
     requestPasswordReset,
@@ -17,7 +18,7 @@ export function ResetPasswordForm() {
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} state={state} className="flex flex-col gap-4" noValidate>
       <AuthFormMessage state={state} />
 
       <Field id="email" label="Email" error={state.fieldErrors?.email}>
@@ -40,6 +41,6 @@ export function ResetPasswordForm() {
           Kembali ke halaman masuk
         </Link>
       </p>
-    </form>
+    </ActionForm>
   );
 }
